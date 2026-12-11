@@ -352,6 +352,82 @@
     input:checked + .slider { background-color: var(--primary); }
     input:checked + .slider:before { transform: translateX(20px); }
 
+    /* Online-Only Login & Sync Verification Gate */
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-gate.hidden { display: none; }
+    .auth-gate-card {
+      background: var(--surface);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+    .auth-gate-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 900;
+      margin-bottom: 14px;
+      border: 1px solid #bfdbfe;
+    }
+    .auth-gate-title {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .auth-gate-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    .auth-status-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+    .auth-status-box.error {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+    .spinner-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      margin-right: 8px;
+      animation: pulseDot 1s infinite ease-in-out;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(0.85); opacity: 0.5; }
+      50% { transform: scale(1.2); opacity: 1; }
+    }
+
     /* Toast */
     #toast {
       position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
@@ -423,6 +499,29 @@
   <div class="drawer-list" id="drawer-list"></div>
 </aside>
 
+<!-- Online-Only Login & Sync Verification Gate -->
+<div class="auth-gate" id="auth-gate">
+  <div class="auth-gate-card">
+    <div class="auth-gate-logo">AK</div>
+    <div class="auth-gate-title">AK TRADERS — Cloud POS</div>
+    <div class="auth-gate-desc">
+      Online-First Multi-Device Billing &amp; Inventory.<br>
+      Sign in with your Google account to verify and sync your latest ledger before billing.
+    </div>
+    <div class="auth-status-box" id="auth-gate-status">
+      <span class="spinner-dot"></span>Checking Google sign-in session...
+    </div>
+    <div id="auth-gate-actions">
+      <button class="btn btn-primary btn-block" id="auth-gate-btn" style="padding:12px 16px;font-size:14px;" onclick="signInWithGoogle()">
+        Sign in with Google
+      </button>
+    </div>
+    <div style="font-size:11px;color:var(--text-muted);margin-top:14px;">
+      Cloud sync prevents duplicate invoice numbers and keeps stock accurate across your PC and mobile devices.
+    </div>
+  </div>
+</div>
+
 <!-- Universal Modal -->
 <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this) closeModal()">
   <div class="modal" id="modal-content"></div>
@@ -458,6 +557,7 @@
   let currentGoogleUser = null;
   let isApplyingRemoteState = false;
   let syncDebounceTimer = null;
+  let initialCloudVerified = false;
 
   function isFirebaseConfigured() {
     return FIREBASE_CONFIG &&
@@ -474,11 +574,42 @@
     pill.textContent = label;
   }
 
+  function showAuthGate(statusHtml, { isError = false, showSignInBtn = true, showRetryBtn = false } = {}) {
+    const gate = document.getElementById('auth-gate');
+    const statusBox = document.getElementById('auth-gate-status');
+    const actionsBox = document.getElementById('auth-gate-actions');
+    if (!gate || !statusBox || !actionsBox) return;
+
+    gate.classList.remove('hidden');
+    statusBox.className = 'auth-status-box' + (isError ? ' error' : '');
+    statusBox.innerHTML = statusHtml;
+
+    let buttons = '';
+    if (showSignInBtn) {
+      buttons += `<button class="btn btn-primary btn-block" style="padding:12px 16px;font-size:14px;" onclick="signInWithGoogle()">G Sign in with Google</button>`;
+    }
+    if (showRetryBtn) {
+      buttons += `<button class="btn btn-outline btn-block" style="margin-top:8px;padding:11px 16px;font-size:13px;" onclick="retryCloudVerification()">↻ Retry Connection &amp; Sync</button>`;
+    }
+    actionsBox.innerHTML = buttons;
+  }
+
+  function hideAuthGate() {
+    const gate = document.getElementById('auth-gate');
+    if (gate) gate.classList.add('hidden');
+  }
+
   function initFirebaseSync() {
     if (!isFirebaseConfigured() || typeof firebase === 'undefined') {
-      setSyncStatus('', 'Local Mode');
+      setSyncStatus('error', 'Config Missing');
+      showAuthGate('Firebase configuration or SDK is unavailable. Check internet connection and reload.', {
+        isError: true,
+        showSignInBtn: false,
+        showRetryBtn: true
+      });
       return;
     }
+
     try {
       if (!firebase.apps.length) {
         firebase.initializeApp(FIREBASE_CONFIG);
@@ -486,7 +617,15 @@
       firebaseAuth = firebase.auth();
       firebaseDb = firebase.firestore();
       firebaseReady = true;
-      setSyncStatus('', 'Sign In to Sync');
+
+      // Persist Google login across browser restarts so returning devices verify automatically
+      firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+
+      showAuthGate('<span class="spinner-dot"></span>Checking Google sign-in session...', {
+        isError: false,
+        showSignInBtn: false,
+        showRetryBtn: false
+      });
 
       firebaseAuth.onAuthStateChanged(async (user) => {
         currentGoogleUser = user || null;
@@ -498,37 +637,88 @@
             loggedIn: true
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          setSyncStatus('syncing', 'Syncing...');
-          await pullFromCloudAndSync(user.uid);
-          if (currentRoute === 'settings' || currentRoute === 'account') {
-            renderRoute(currentRoute);
-          }
+          setSyncStatus('syncing', 'Verifying...');
+          showAuthGate(`<span class="spinner-dot"></span>Signed in as <strong>${escapeHtml(user.email || 'Google User')}</strong>.<br>Verifying &amp; downloading latest cloud records...`, {
+            isError: false,
+            showSignInBtn: false,
+            showRetryBtn: false
+          });
+          await pullFromCloudAndSync(user.uid, true);
         } else {
+          initialCloudVerified = false;
           appState.user = { uid: null, email: '', name: '', loggedIn: false };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          setSyncStatus('', 'Sign In to Sync');
+          setSyncStatus('', 'Signed Out');
+          showAuthGate('Please sign in with your Google account to access your store and sync your data.', {
+            isError: false,
+            showSignInBtn: true,
+            showRetryBtn: false
+          });
         }
       });
     } catch (err) {
       console.error('Firebase init error:', err);
-      setSyncStatus('error', 'Sync Config Error');
+      setSyncStatus('error', 'Init Error');
+      showAuthGate('Unable to initialize authentication: ' + escapeHtml(err.message || 'Unknown error'), {
+        isError: true,
+        showSignInBtn: false,
+        showRetryBtn: true
+      });
+    }
+  }
+
+  async function retryCloudVerification() {
+    if (!navigator.onLine) {
+      showAuthGate('No internet connection detected. Connect to Wi-Fi or mobile data and tap Retry.', {
+        isError: true,
+        showSignInBtn: false,
+        showRetryBtn: true
+      });
+      return;
+    }
+    if (currentGoogleUser) {
+      showAuthGate('<span class="spinner-dot"></span>Reconnecting and verifying cloud ledger...', {
+        isError: false,
+        showSignInBtn: false,
+        showRetryBtn: false
+      });
+      await pullFromCloudAndSync(currentGoogleUser.uid, true);
+    } else {
+      initFirebaseSync();
     }
   }
 
   async function signInWithGoogle() {
+    if (!navigator.onLine) {
+      showAuthGate('You are currently offline. Internet connection is required to sign in and sync.', {
+        isError: true,
+        showSignInBtn: true,
+        showRetryBtn: false
+      });
+      return showToast('Internet connection required to sign in');
+    }
     if (!firebaseReady || !firebaseAuth) {
-      showToast('Configure FIREBASE_CONFIG in the HTML file to enable Google Sign-In.');
+      showToast('Firebase authentication is not ready. Please reload.');
       return;
     }
     try {
       setSyncStatus('syncing', 'Signing in...');
+      showAuthGate('<span class="spinner-dot"></span>Waiting for Google Sign-In verification...', {
+        isError: false,
+        showSignInBtn: false,
+        showRetryBtn: false
+      });
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       await firebaseAuth.signInWithPopup(provider);
-      showToast('Signed in with Google — multi-device sync active');
     } catch (err) {
       console.error('Google Sign-In error:', err);
       setSyncStatus('error', 'Sign-In Failed');
+      showAuthGate('Google Sign-In was cancelled or failed: ' + escapeHtml(err.message || 'Please try again.'), {
+        isError: true,
+        showSignInBtn: true,
+        showRetryBtn: false
+      });
       showToast(err.message || 'Google Sign-In failed');
     }
   }
@@ -540,11 +730,9 @@
     }
     try {
       await pushStateToCloud(true);
+      initialCloudVerified = false;
       await firebaseAuth.signOut();
       showToast('Signed out of Google');
-      if (currentRoute === 'settings' || currentRoute === 'account') {
-        renderRoute(currentRoute);
-      }
     } catch (err) {
       showToast('Sign-out error');
     }
@@ -554,12 +742,65 @@
     return firebaseDb.collection('users').doc(uid).collection('salesAppData').doc('state');
   }
 
-  async function pullFromCloudAndSync(uid) {
+  function mergeById(cloudArr = [], localArr = []) {
+    const map = new Map();
+    cloudArr.forEach(item => { if (item && item.id) map.set(item.id, item); });
+    localArr.forEach(item => {
+      if (item && item.id && !map.has(item.id)) {
+        map.set(item.id, item);
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  function mergeOfflineStoresIntoCloud(cloudState, localState) {
+    const merged = JSON.parse(JSON.stringify(cloudState));
+    merged.stores = (merged.stores || []).map(migrateStore);
+
+    (localState.stores || []).forEach(localStRaw => {
+      const localSt = migrateStore(localStRaw);
+      let target = merged.stores.find(s => s.id === localSt.id || s.name.trim().toLowerCase() === localSt.name.trim().toLowerCase());
+      if (!target) {
+        merged.stores.push(localSt);
+        return;
+      }
+      target.products = mergeById(target.products, localSt.products);
+      target.customers = mergeById(target.customers, localSt.customers);
+      target.suppliers = mergeById(target.suppliers, localSt.suppliers);
+      target.bills = mergeById(target.bills, localSt.bills);
+      target.saleReturns = mergeById(target.saleReturns, localSt.saleReturns);
+      target.purchases = mergeById(target.purchases, localSt.purchases);
+      target.purchaseReturns = mergeById(target.purchaseReturns, localSt.purchaseReturns);
+      target.commercialDocs = mergeById(target.commercialDocs, localSt.commercialDocs);
+      target.payments = mergeById(target.payments, localSt.payments);
+      target.stockMovements = mergeById(target.stockMovements, localSt.stockMovements);
+      target.expenses = mergeById(target.expenses, localSt.expenses);
+      target.invoiceNextNum = Math.max(Number(target.invoiceNextNum || 1), Number(localSt.invoiceNextNum || 1));
+    });
+
+    return merged;
+  }
+
+  async function pullFromCloudAndSync(uid, isStartupGate = false) {
     if (!firebaseReady || !firebaseDb || !uid) return;
+    if (!navigator.onLine) {
+      setSyncStatus('error', 'Offline');
+      if (isStartupGate && !initialCloudVerified) {
+        showAuthGate('No internet connection. Online mode requires an active connection to verify your cloud records.', {
+          isError: true,
+          showSignInBtn: false,
+          showRetryBtn: true
+        });
+      } else {
+        showToast('Offline: Reconnect to sync with cloud');
+      }
+      return;
+    }
+
     try {
       const docRef = getUserCloudDocRef(uid);
-      const snap = await docRef.get();
-      const localUpdatedAt = Number(appState.updatedAt || 0);
+      const snap = await docRef.get({ source: 'server' });
+      const hasOfflineChanges = Boolean(appState.hasUnsyncedChanges);
 
       if (snap.exists) {
         const cloudData = snap.data() || {};
@@ -567,30 +808,66 @@
         const cloudState = cloudData.state;
 
         if (cloudState && Array.isArray(cloudState.stores) && cloudState.stores.length) {
-          if (cloudUpdatedAt >= localUpdatedAt) {
-            isApplyingRemoteState = true;
+          isApplyingRemoteState = true;
+          if (hasOfflineChanges) {
+            const finalState = mergeOfflineStoresIntoCloud(cloudState, appState);
+            finalState.updatedAt = Date.now();
+            finalState.hasUnsyncedChanges = false;
+            finalState.user = appState.user;
+            appState = finalState;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            isApplyingRemoteState = false;
+            await pushStateToCloud(true);
+            showToast('Unsynced local changes merged with cloud');
+          } else {
             cloudState.stores = cloudState.stores.map(migrateStore);
             cloudState.updatedAt = cloudUpdatedAt;
+            cloudState.hasUnsyncedChanges = false;
+            cloudState.user = appState.user;
             appState = cloudState;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             isApplyingRemoteState = false;
-            renderRoute(currentRoute);
-            setSyncStatus('synced', 'Cloud Synced');
-            return;
           }
+          initialCloudVerified = true;
+          hideAuthGate();
+          renderRoute(currentRoute);
+          setSyncStatus('synced', 'Cloud Synced');
+          return;
         }
       }
 
-      // If cloud is empty or local is newer, push local state to cloud
+      // First-time Google account with empty cloud: initialize cloud from current store
+      appState.hasUnsyncedChanges = false;
       await pushStateToCloud(true);
+      initialCloudVerified = true;
+      hideAuthGate();
+      renderRoute(currentRoute);
+      setSyncStatus('synced', 'Cloud Synced');
     } catch (err) {
+      isApplyingRemoteState = false;
       console.error('Cloud pull error:', err);
-      setSyncStatus('error', 'Sync Offline');
+      setSyncStatus('error', 'Sync Failed');
+      if (isStartupGate && !initialCloudVerified) {
+        showAuthGate('Could not verify cloud data from server (' + escapeHtml(err.message || 'Network error') + '). Please check your internet connection and retry.', {
+          isError: true,
+          showSignInBtn: false,
+          showRetryBtn: true
+        });
+      } else {
+        showToast('Cloud sync failed — check internet connection');
+      }
     }
   }
 
   async function pushStateToCloud(immediate = false) {
     if (!firebaseReady || !firebaseDb || !currentGoogleUser || isApplyingRemoteState) return;
+    if (!navigator.onLine) {
+      appState.hasUnsyncedChanges = true;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      setSyncStatus('error', 'Offline');
+      showToast('Warning: Internet disconnected. Changes cached locally until reconnected.');
+      return;
+    }
     const runPush = async () => {
       try {
         setSyncStatus('syncing', 'Saving...');
@@ -600,10 +877,15 @@
           email: currentGoogleUser.email || '',
           state: JSON.parse(JSON.stringify(appState))
         }, { merge: false });
+        appState.hasUnsyncedChanges = false;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
         setSyncStatus('synced', 'Cloud Synced');
       } catch (err) {
+        appState.hasUnsyncedChanges = true;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
         console.error('Cloud push error:', err);
         setSyncStatus('error', 'Sync Error');
+        showToast('Cloud save failed — check connection and tap Sync Now');
       }
     };
 
@@ -612,23 +894,31 @@
       await runPush();
     } else {
       clearTimeout(syncDebounceTimer);
-      syncDebounceTimer = setTimeout(runPush, 500);
+      syncDebounceTimer = setTimeout(runPush, 350);
     }
   }
 
   async function manualCloudSync() {
-    if (!isFirebaseConfigured()) {
-      showToast('Local Mode active. Add Firebase keys in code for Google Sign-In & cloud sync.');
-      return;
-    }
     if (!currentGoogleUser) {
       await signInWithGoogle();
       return;
     }
     setSyncStatus('syncing', 'Syncing...');
-    await pullFromCloudAndSync(currentGoogleUser.uid);
-    showToast('Synced with cloud');
+    await pullFromCloudAndSync(currentGoogleUser.uid, false);
+    if (navigator.onLine) showToast('Cloud data verified & synced');
   }
+
+  window.addEventListener('online', () => {
+    if (currentGoogleUser) {
+      showToast('Back online — syncing with cloud...');
+      pullFromCloudAndSync(currentGoogleUser.uid, !initialCloudVerified);
+    }
+  });
+
+  window.addEventListener('offline', () => {
+    setSyncStatus('error', 'Offline');
+    showToast('Internet connection lost');
+  });
 
   // =========================================================================
   // 1. PERSISTENT STORAGE & AUTOMATIC SCHEMA MIGRATION
@@ -735,7 +1025,8 @@
     }
     const initialStore = DEFAULT_STORE();
     return {
-      updatedAt: Date.now(),
+      updatedAt: 0,
+      hasUnsyncedChanges: false,
       user: { uid: null, email: '', name: '', loggedIn: false },
       activeStoreId: initialStore.id,
       stores: [initialStore]
@@ -750,6 +1041,9 @@
 
   function saveState() {
     appState.updatedAt = Date.now();
+    if (!currentGoogleUser) {
+      appState.hasUnsyncedChanges = true;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
     } catch (e) {
@@ -3940,8 +4234,7 @@
     return icons[name] || '';
   }
 
-  // Boot Application & Firebase Sync
-  navigate('dashboard');
+  // Boot Online-First Login & Sync Gate
   initFirebaseSync();
 </script>
 </body>
