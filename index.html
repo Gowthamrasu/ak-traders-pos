@@ -558,6 +558,7 @@
   let isApplyingRemoteState = false;
   let syncDebounceTimer = null;
   let initialCloudVerified = false;
+  let cloudUnsubscribe = null;
 
   function isFirebaseConfigured() {
     return FIREBASE_CONFIG &&
@@ -645,6 +646,10 @@
           });
           await pullFromCloudAndSync(user.uid, true);
         } else {
+          if (cloudUnsubscribe) {
+            cloudUnsubscribe();
+            cloudUnsubscribe = null;
+          }
           initialCloudVerified = false;
           appState.user = { uid: null, email: '', name: '', loggedIn: false };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
@@ -729,6 +734,10 @@
       return;
     }
     try {
+      if (cloudUnsubscribe) {
+        cloudUnsubscribe();
+        cloudUnsubscribe = null;
+      }
       await pushStateToCloud(true);
       initialCloudVerified = false;
       await firebaseAuth.signOut();
@@ -781,6 +790,51 @@
     return merged;
   }
 
+  function startLiveCloudListener(uid) {
+    if (!firebaseReady || !firebaseDb || !uid) return;
+    if (cloudUnsubscribe) {
+      cloudUnsubscribe();
+      cloudUnsubscribe = null;
+    }
+
+    const docRef = getUserCloudDocRef(uid);
+    cloudUnsubscribe = docRef.onSnapshot((snap) => {
+      try {
+        if (!snap.exists || snap.metadata.hasPendingWrites) return;
+        const cloudData = snap.data() || {};
+        const cloudUpdatedAt = Number(cloudData.updatedAt || 0);
+        const localUpdatedAt = Number(appState.updatedAt || 0);
+        const cloudState = cloudData.state;
+
+        if (cloudState && Array.isArray(cloudState.stores) && cloudState.stores.length) {
+          if (cloudUpdatedAt > localUpdatedAt) {
+            isApplyingRemoteState = true;
+            cloudState.stores = cloudState.stores.map(migrateStore);
+            cloudState.updatedAt = cloudUpdatedAt;
+            cloudState.hasUnsyncedChanges = false;
+            cloudState.user = appState.user;
+            appState = cloudState;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            isApplyingRemoteState = false;
+
+            // Avoid wiping out an active invoice currently being entered on this screen
+            if (currentRoute !== 'create-bill' || !billDrafts[activeDraftIndex]?.items?.length) {
+              renderRoute(currentRoute);
+            }
+            setSyncStatus('synced', 'Live Synced');
+            showToast('Updated live from another device');
+          }
+        }
+      } catch (err) {
+        isApplyingRemoteState = false;
+        console.error('Live snapshot error:', err);
+      }
+    }, (err) => {
+      console.error('Firestore live listener error:', err);
+      setSyncStatus('error', 'Live Paused');
+    });
+  }
+
   async function pullFromCloudAndSync(uid, isStartupGate = false) {
     if (!firebaseReady || !firebaseDb || !uid) return;
     if (!navigator.onLine) {
@@ -831,7 +885,8 @@
           initialCloudVerified = true;
           hideAuthGate();
           renderRoute(currentRoute);
-          setSyncStatus('synced', 'Cloud Synced');
+          setSyncStatus('synced', 'Live Synced');
+          startLiveCloudListener(uid);
           return;
         }
       }
@@ -842,7 +897,8 @@
       initialCloudVerified = true;
       hideAuthGate();
       renderRoute(currentRoute);
-      setSyncStatus('synced', 'Cloud Synced');
+      setSyncStatus('synced', 'Live Synced');
+      startLiveCloudListener(uid);
     } catch (err) {
       isApplyingRemoteState = false;
       console.error('Cloud pull error:', err);
@@ -879,7 +935,7 @@
         }, { merge: false });
         appState.hasUnsyncedChanges = false;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        setSyncStatus('synced', 'Cloud Synced');
+        setSyncStatus('synced', 'Live Synced');
       } catch (err) {
         appState.hasUnsyncedChanges = true;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
