@@ -375,7 +375,7 @@
     </div>
     <div class="topbar-right">
       <span class="store-pill" id="topbar-store-pill" onclick="openStoreSwitcher()">AK TRADERS</span>
-      <button class="sync-pill" id="topbar-sync-pill" onclick="manualCloudSync()" title="Live Cloud Sync Status — Click to Sync Now">Local Mode</button>
+      <button class="sync-pill" id="topbar-sync-pill" onclick="manualCloudSync()" title="Cloud Sync Status — Click to Sync Now">Local Mode</button>
       <button class="icon-btn" onclick="openQuickSearch()" title="Quick Jump">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
       </button>
@@ -431,14 +431,14 @@
 <!-- Toast -->
 <div id="toast"></div>
 
-<!-- Firebase Compat SDK (Google Auth + Cloud Firestore Live Real-Time Sync) -->
+<!-- Firebase Compat SDK (Google Auth + Cloud Firestore for Multi-Device Sync) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <script>
   // =========================================================================
-  // 0. FIREBASE GOOGLE SIGN-IN & LIVE REAL-TIME MULTI-DEVICE SYNC
+  // 0. FIREBASE GOOGLE SIGN-IN & MULTI-DEVICE CLOUD SYNC CONFIGURATION
   // Replace the placeholder values below with your Firebase Web App config,
   // enable "Google" under Firebase Console -> Authentication -> Sign-in method,
   // and create a Cloud Firestore database.
@@ -458,7 +458,6 @@
   let currentGoogleUser = null;
   let isApplyingRemoteState = false;
   let syncDebounceTimer = null;
-  let cloudUnsubscribe = null;
 
   function isFirebaseConfigured() {
     return FIREBASE_CONFIG &&
@@ -499,16 +498,12 @@
             loggedIn: true
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          setSyncStatus('syncing', 'Connecting...');
+          setSyncStatus('syncing', 'Syncing...');
           await pullFromCloudAndSync(user.uid);
           if (currentRoute === 'settings' || currentRoute === 'account') {
             renderRoute(currentRoute);
           }
         } else {
-          if (cloudUnsubscribe) {
-            cloudUnsubscribe();
-            cloudUnsubscribe = null;
-          }
           appState.user = { uid: null, email: '', name: '', loggedIn: false };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
           setSyncStatus('', 'Sign In to Sync');
@@ -530,7 +525,7 @@
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       await firebaseAuth.signInWithPopup(provider);
-      showToast('Signed in with Google — live real-time sync active');
+      showToast('Signed in with Google — multi-device sync active');
     } catch (err) {
       console.error('Google Sign-In error:', err);
       setSyncStatus('error', 'Sign-In Failed');
@@ -544,10 +539,6 @@
       return;
     }
     try {
-      if (cloudUnsubscribe) {
-        cloudUnsubscribe();
-        cloudUnsubscribe = null;
-      }
       await pushStateToCloud(true);
       await firebaseAuth.signOut();
       showToast('Signed out of Google');
@@ -565,59 +556,37 @@
 
   async function pullFromCloudAndSync(uid) {
     if (!firebaseReady || !firebaseDb || !uid) return;
-    if (cloudUnsubscribe) {
-      cloudUnsubscribe();
-      cloudUnsubscribe = null;
-    }
+    try {
+      const docRef = getUserCloudDocRef(uid);
+      const snap = await docRef.get();
+      const localUpdatedAt = Number(appState.updatedAt || 0);
 
-    const docRef = getUserCloudDocRef(uid);
-    let initialDone = false;
+      if (snap.exists) {
+        const cloudData = snap.data() || {};
+        const cloudUpdatedAt = Number(cloudData.updatedAt || 0);
+        const cloudState = cloudData.state;
 
-    // Live real-time listener across all open devices (no refresh needed)
-    cloudUnsubscribe = docRef.onSnapshot(async (snap) => {
-      try {
-        const localUpdatedAt = Number(appState.updatedAt || 0);
-
-        if (snap.exists) {
-          const cloudData = snap.data() || {};
-          const cloudUpdatedAt = Number(cloudData.updatedAt || 0);
-          const cloudState = cloudData.state;
-
-          if (cloudState && Array.isArray(cloudState.stores) && cloudState.stores.length) {
-            if (cloudUpdatedAt > localUpdatedAt) {
-              isApplyingRemoteState = true;
-              cloudState.stores = cloudState.stores.map(migrateStore);
-              cloudState.updatedAt = cloudUpdatedAt;
-              appState = cloudState;
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-              isApplyingRemoteState = false;
-
-              // Avoid interrupting an invoice actively being typed on this screen
-              if (currentRoute !== 'create-bill' || !billDrafts[activeDraftIndex]?.items?.length) {
-                renderRoute(currentRoute);
-              }
-              setSyncStatus('synced', 'Live Synced');
-              if (initialDone) showToast('Updated live from another device');
-              initialDone = true;
-              return;
-            }
+        if (cloudState && Array.isArray(cloudState.stores) && cloudState.stores.length) {
+          if (cloudUpdatedAt >= localUpdatedAt) {
+            isApplyingRemoteState = true;
+            cloudState.stores = cloudState.stores.map(migrateStore);
+            cloudState.updatedAt = cloudUpdatedAt;
+            appState = cloudState;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            isApplyingRemoteState = false;
+            renderRoute(currentRoute);
+            setSyncStatus('synced', 'Cloud Synced');
+            return;
           }
         }
-
-        // Push local data on first connect if cloud is empty or older
-        if (!initialDone) {
-          initialDone = true;
-          await pushStateToCloud(true);
-        }
-        setSyncStatus('synced', 'Live Synced');
-      } catch (err) {
-        console.error('Live sync error:', err);
-        setSyncStatus('error', 'Sync Offline');
       }
-    }, (err) => {
-      console.error('Firestore listener error:', err);
+
+      // If cloud is empty or local is newer, push local state to cloud
+      await pushStateToCloud(true);
+    } catch (err) {
+      console.error('Cloud pull error:', err);
       setSyncStatus('error', 'Sync Offline');
-    });
+    }
   }
 
   async function pushStateToCloud(immediate = false) {
@@ -631,7 +600,7 @@
           email: currentGoogleUser.email || '',
           state: JSON.parse(JSON.stringify(appState))
         }, { merge: false });
-        setSyncStatus('synced', 'Live Synced');
+        setSyncStatus('synced', 'Cloud Synced');
       } catch (err) {
         console.error('Cloud push error:', err);
         setSyncStatus('error', 'Sync Error');
@@ -643,13 +612,13 @@
       await runPush();
     } else {
       clearTimeout(syncDebounceTimer);
-      syncDebounceTimer = setTimeout(runPush, 400);
+      syncDebounceTimer = setTimeout(runPush, 500);
     }
   }
 
   async function manualCloudSync() {
     if (!isFirebaseConfigured()) {
-      showToast('Local Mode active. Add Firebase keys in code for Google Sign-In & live sync.');
+      showToast('Local Mode active. Add Firebase keys in code for Google Sign-In & cloud sync.');
       return;
     }
     if (!currentGoogleUser) {
@@ -657,8 +626,8 @@
       return;
     }
     setSyncStatus('syncing', 'Syncing...');
-    await pushStateToCloud(true);
-    showToast('Live sync verified');
+    await pullFromCloudAndSync(currentGoogleUser.uid);
+    showToast('Synced with cloud');
   }
 
   // =========================================================================
@@ -1923,18 +1892,7 @@
     if (!b) return;
     const cust = st.customers.find(c => c.id === b.customerId);
     const itemsText = (b.items || []).map(i => `• ${i.name} x ${i.qty} = ${fmtCurrency(Number(i.price) * Number(i.qty))}`).join('\n');
-    const msg = `*${st.name} - Tax Invoice*
-Invoice: *${b.invoiceNo}*
-Date: ${b.date}
-Customer: ${b.customerName}
-
-${itemsText}
-
-*Grand Total: ${fmtCurrency(b.total)}*
-Paid: ${fmtCurrency(b.paid)}
-Balance Due: ${fmtCurrency(Math.max(0, b.total - b.paid))}
-
-Thank you!`;
+    const msg = `*${st.name} - Tax Invoice*\nInvoice: *${b.invoiceNo}*\nDate: ${b.date}\nCustomer: ${b.customerName}\n\n${itemsText}\n\n*Grand Total: ${fmtCurrency(b.total)}*\nPaid: ${fmtCurrency(b.paid)}\nBalance Due: ${fmtCurrency(Math.max(0, b.total - b.paid))}\n\nThank you!`;
     const phone = (cust?.phone || '').replace(/\D/g, '');
     const url = phone.length >= 10
       ? `https://wa.me/${phone.length === 10 ? '91' + phone : phone}?text=${encodeURIComponent(msg)}`
@@ -3715,19 +3673,19 @@ Thank you!`;
     el.innerHTML = `
       <div class="page-header"><h1 class="page-title">Settings, Google Sign-In & Backup</h1></div>
 
-      <!-- Google Sign-In & Live Real-Time Multi-Device Sync -->
+      <!-- Google Sign-In & Multi-Device Cloud Sync -->
       <div class="card" style="border-color:#bfdbfe;background:#f8fbff;">
-        <div class="card-title">Google Sign-In & Live Real-Time Sync</div>
+        <div class="card-title">Google Sign-In & Multi-Device Sync</div>
         ${!configured
           ? `<p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
-               To enable Google Sign-In across mobile and desktop devices, replace <code>FIREBASE_CONFIG</code> near the top of the HTML script with your Firebase Web App credentials.
+               To enable Google Sign-In across mobile and desktop devices, replace <code>FIREBASE_CONFIG</code> near the top of the HTML script with your Firebase Web App credentials and enable Google Auth + Firestore.
              </p>`
           : signedIn
             ? `<div style="font-size:13px;margin-bottom:10px;">
-                 Signed in as <strong>${escapeHtml(currentGoogleUser.displayName || currentGoogleUser.email)}</strong> (${escapeHtml(currentGoogleUser.email || '')}) — <em>Live updates active across devices</em>
+                 Signed in as <strong>${escapeHtml(currentGoogleUser.displayName || currentGoogleUser.email)}</strong> (${escapeHtml(currentGoogleUser.email || '')})
                </div>`
             : `<p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
-                 Sign in with your Google account to sync your products, customers, invoices, returns, and expenses live across devices without refreshing.
+                 Sign in with your Google account to sync your products, customers, invoices, returns, and expenses across devices.
                </p>`
         }
         <div class="action-row" style="margin-bottom:0;">
@@ -3982,7 +3940,7 @@ Thank you!`;
     return icons[name] || '';
   }
 
-  // Boot Application & Live Firebase Sync
+  // Boot Application & Firebase Sync
   navigate('dashboard');
   initFirebaseSync();
 </script>
