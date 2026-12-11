@@ -1922,8 +1922,7 @@
     const b = st.bills.find(x => x.id === id);
     if (!b) return;
     const cust = st.customers.find(c => c.id === b.customerId);
-    const itemsText = (b.items || []).map(i => `• ${i.name} x ${i.qty} = ${fmtCurrency(Number(i.price) * Number(i.qty))}`).join('
-');
+    const itemsText = (b.items || []).map(i => `• ${i.name} x ${i.qty} = ${fmtCurrency(Number(i.price) * Number(i.qty))}`).join('\n');
     const msg = `*${st.name} - Tax Invoice*
 Invoice: *${b.invoiceNo}*
 Date: ${b.date}
@@ -2410,8 +2409,7 @@ Thank you!`;
   }
 
   function processBulkImport() {
-    const lines = document.getElementById('bulk-csv-text').value.split('
-').map(l => l.trim()).filter(Boolean);
+    const lines = document.getElementById('bulk-csv-text').value.split('\n').map(l => l.trim()).filter(Boolean);
     const store = getStore();
     let count = 0;
     lines.forEach(line => {
@@ -3901,8 +3899,7 @@ Thank you!`;
     } else {
       rows = [['Name', 'Phone', 'State', 'GSTIN', 'Balance'], ...store.customers.map(c => [c.name, c.phone, c.state, c.gstin, c.balance || 0])];
     }
-    const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('
-');
+    const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     downloadFile(csv, `${store.name.replace(/\s+/g, '_')}_${type}.csv`, 'text/csv');
     showToast(`Exported ${type}.csv`);
   }
