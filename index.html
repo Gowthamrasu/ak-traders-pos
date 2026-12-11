@@ -1,0 +1,3948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Eliteens 360 — Complete POS, Billing & Inventory System</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --primary: #1a56db;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --purple: #7c3aed;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: #cbd5e1;
+      color: var(--text);
+      line-height: 1.45;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    #app-frame {
+      width: 100%;
+      max-width: 1100px;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 40px rgba(15, 23, 42, 0.12);
+      overflow-x: hidden;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      height: 58px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .topbar-title { font-size: 17px; font-weight: 700; color: var(--text); }
+    .store-pill {
+      font-size: 12px; font-weight: 700; color: var(--primary);
+      background: var(--primary-soft); padding: 4px 10px; border-radius: 999px;
+      cursor: pointer; border: 1px solid #bfdbfe;
+    }
+    .sync-pill {
+      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--text-muted);
+      cursor: pointer;
+    }
+    .sync-pill.synced { background: var(--success-soft); color: var(--success); border-color: #a7f3d0; }
+    .sync-pill.syncing { background: var(--warning-soft); color: var(--warning); border-color: #fde68a; }
+    .sync-pill.error { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+
+    .icon-btn {
+      background: none; border: none; cursor: pointer; color: var(--text);
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 7px; border-radius: 8px;
+    }
+    .icon-btn:hover { background: var(--surface-alt); }
+
+    /* Main Content */
+    .main-scroll { flex: 1; padding: 16px 16px 88px 16px; overflow-y: auto; }
+
+    .page-header {
+      margin-bottom: 14px; display: flex; align-items: center;
+      justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .page-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .page-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; color: var(--text); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 640px) {
+      .grid-3 { grid-template-columns: 1fr; }
+      .sync-pill { display: none; }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 15px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: 1px solid transparent; transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: var(--surface-alt); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    .action-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+
+    /* Form Controls */
+    .field { position: relative; margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+    .input, .select, .textarea {
+      width: 100%; padding: 10px 12px; font-size: 14px;
+      border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface); color: var(--text); outline: none; font-family: inherit;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.12);
+    }
+
+    .search-box { position: relative; margin-bottom: 12px; }
+    .search-box svg {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      color: var(--text-muted); width: 16px; height: 16px;
+    }
+    .search-box .input { padding-left: 36px; }
+
+    /* Tables (Responsive Horizontal Scroll) */
+    .table-wrap {
+      width: 100%; overflow-x: auto; border: 1px solid var(--border);
+      border-radius: 10px; background: var(--surface); margin-bottom: 14px;
+    }
+    table.data-table {
+      width: 100%; border-collapse: collapse; min-width: 620px; font-size: 13px;
+    }
+    table.data-table th {
+      background: var(--surface-alt); color: var(--text-muted); font-weight: 700;
+      text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.data-table td {
+      padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle;
+    }
+    table.data-table tr:last-child td { border-bottom: none; }
+    table.data-table tr:hover td { background: #f8fafc; }
+
+    /* Badges */
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); }
+    .badge-info { background: var(--primary-soft); color: var(--primary); }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; font-weight: 500; }
+    .kpi-val { font-size: 19px; font-weight: 800; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .text-blue { color: var(--primary); }
+    .text-red { color: var(--danger); }
+    .text-green { color: var(--success); }
+
+    /* Chart */
+    .chart-box {
+      height: 130px; border-bottom: 1px solid var(--border); position: relative;
+      margin-top: 12px; display: flex; align-items: flex-end; gap: 3px; padding-top: 20px;
+    }
+    .chart-bar {
+      flex: 1; background: var(--primary); border-radius: 3px 3px 0 0;
+      min-height: 3px; opacity: 0.88; transition: height 0.2s;
+    }
+    .chart-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+
+    /* Segmented & Pills */
+    .segmented {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 10px; padding: 3px; margin-bottom: 12px;
+    }
+    .seg-btn {
+      border: none; background: transparent; padding: 8px 6px; font-size: 13px;
+      font-weight: 600; color: var(--text-muted); border-radius: 8px; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--primary); color: #fff; }
+
+    .pill-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .pill {
+      padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); font-size: 12px; font-weight: 600;
+      color: var(--text-muted); cursor: pointer; white-space: nowrap;
+    }
+    .pill.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+    /* Bill Tabs */
+    .bill-tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; overflow-x: auto; }
+    .bill-tab {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+      border-radius: 999px; font-size: 13px; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--border); cursor: pointer;
+    }
+    .bill-tab.active { background: var(--primary-soft); color: var(--primary); border-color: #93c5fd; }
+
+    .bill-item-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 560px) { .bill-item-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .bill-item-field {
+      display: flex; flex-direction: column; gap: 3px; min-width: 0;
+      border: 1px solid var(--border); border-radius: 10px; padding: 6px 9px; background: var(--surface);
+    }
+    .bill-item-field span { font-size: 11px; color: var(--primary); font-weight: 600; }
+    .bill-item-field input {
+      width: 100%; min-width: 0; border: 0; outline: 0; background: transparent;
+      color: var(--text); font: inherit; font-weight: 600; padding: 2px 0;
+    }
+
+    /* List Item */
+    .list-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 13px 14px; margin-bottom: 10px; display: flex; align-items: center;
+      justify-content: space-between; gap: 10px;
+    }
+    .item-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .empty-state { text-align: center; padding: 36px 20px; color: var(--text-muted); }
+    .empty-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .empty-desc { font-size: 13px; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; width: 100%; max-width: 1100px; height: 64px;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr); z-index: 30;
+    }
+    .nav-item {
+      border: none; background: none; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 4px; font-size: 11px;
+      font-weight: 600; color: var(--text-muted); cursor: pointer;
+    }
+    .nav-item.active { color: var(--primary); }
+
+    /* Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      z-index: 40; display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; bottom: 0; left: 0; width: 290px;
+      background: var(--surface); z-index: 50; transform: translateX(-100%);
+      transition: transform 0.22s ease; display: flex; flex-direction: column;
+      overflow-y: auto; box-shadow: 4px 0 24px rgba(0, 0, 0, 0.14);
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header {
+      padding: 16px; border-bottom: 1px solid var(--border); display: flex;
+      align-items: center; justify-content: space-between; font-weight: 800; font-size: 16px; cursor: pointer;
+    }
+    .drawer-list { padding: 8px; flex: 1; }
+    .drawer-item {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border: none; background: none; border-radius: 10px;
+      font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer; text-align: left;
+    }
+    .drawer-item:hover { background: var(--surface-alt); }
+    .drawer-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+    .drawer-item-left { display: flex; align-items: center; gap: 10px; }
+    .drawer-sub { padding-left: 24px; display: none; }
+    .drawer-sub.open { display: block; }
+    .drawer-section-label {
+      font-size: 10px; font-weight: 800; color: var(--text-muted);
+      padding: 10px 12px 4px 12px; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      z-index: 60; display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); width: 100%; max-width: 520px; max-height: 90vh;
+      overflow-y: auto; border-radius: 16px; padding: 20px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+    }
+    .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 14px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+    /* Manage Tiles */
+    .manage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+    .manage-tile {
+      border: 1px solid var(--border); background: var(--surface); border-radius: 12px;
+      padding: 14px 8px; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 6px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text);
+    }
+    .manage-tile:hover { background: var(--surface-alt); border-color: #94a3b8; }
+
+    /* Template Cards */
+    .template-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      margin-bottom: 10px; cursor: pointer;
+    }
+    .template-card.selected { border: 2px solid var(--primary); background: #f8faff; }
+    .template-preview {
+      height: 50px; background: var(--surface-alt); border-radius: 6px;
+      margin-bottom: 8px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+
+    /* Switch */
+    .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0; background-color: #cbd5e1;
+      transition: .2s; border-radius: 24px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background-color: white; transition: .2s; border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--primary); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 100; opacity: 0;
+      pointer-events: none; transition: opacity 0.2s; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2);
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div id="app-frame">
+  <!-- Top App Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" onclick="toggleDrawer(true)" title="Open Navigation Menu">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <span class="topbar-title" id="topbar-title">Dashboard</span>
+    </div>
+    <div class="topbar-right">
+      <span class="store-pill" id="topbar-store-pill" onclick="openStoreSwitcher()">AK TRADERS</span>
+      <button class="sync-pill" id="topbar-sync-pill" onclick="manualCloudSync()" title="Cloud Sync Status — Click to Sync Now">Local Mode</button>
+      <button class="icon-btn" onclick="openQuickSearch()" title="Quick Jump">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Dynamic Content -->
+  <main class="main-scroll" id="main-content"></main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-route="dashboard" onclick="navigate('dashboard')">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-item" data-route="create-bill" onclick="navigate('create-bill')">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span>Create Bill</span>
+    </button>
+    <button class="nav-item" data-route="products" onclick="navigate('products')">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+      <span>Products</span>
+    </button>
+    <button class="nav-item" data-route="inventory" onclick="navigate('inventory')">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      <span>Inventory</span>
+    </button>
+    <button class="nav-item" data-route="account" onclick="navigate('account')">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+      <span>Account</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Slide-out Drawer -->
+<div class="drawer-backdrop" id="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-header" onclick="openStoreSwitcher()">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <svg width="20" height="20" fill="none" stroke="#1a56db" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span id="drawer-store-name">AK TRADERS</span>
+    </div>
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>
+  </div>
+  <div class="drawer-list" id="drawer-list"></div>
+</aside>
+
+<!-- Universal Modal -->
+<div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Firebase Compat SDK (Google Auth + Cloud Firestore for Multi-Device Sync) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+  // =========================================================================
+  // 0. FIREBASE GOOGLE SIGN-IN & MULTI-DEVICE CLOUD SYNC CONFIGURATION
+  // Replace the placeholder values below with your Firebase Web App config,
+  // enable "Google" under Firebase Console -> Authentication -> Sign-in method,
+  // and create a Cloud Firestore database.
+  // =========================================================================
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyDB6P8rsdj5jmfvqb-otHDVhw-rd1ztQJE",
+    authDomain: "ak-traders-sales-app.firebaseapp.com",
+    projectId: "ak-traders-sales-app",
+    storageBucket: "ak-traders-sales-app.firebasestorage.app",
+    messagingSenderId: "627510330169",
+    appId: "1:627510330169:web:7347f3552ef94b3e4b1ee8"
+  };
+
+  let firebaseReady = false;
+  let firebaseAuth = null;
+  let firebaseDb = null;
+  let currentGoogleUser = null;
+  let isApplyingRemoteState = false;
+  let syncDebounceTimer = null;
+
+  function isFirebaseConfigured() {
+    return FIREBASE_CONFIG &&
+      FIREBASE_CONFIG.apiKey &&
+      !FIREBASE_CONFIG.apiKey.startsWith("YOUR_") &&
+      FIREBASE_CONFIG.projectId &&
+      !FIREBASE_CONFIG.projectId.startsWith("YOUR_");
+  }
+
+  function setSyncStatus(mode, label) {
+    const pill = document.getElementById('topbar-sync-pill');
+    if (!pill) return;
+    pill.className = 'sync-pill ' + mode;
+    pill.textContent = label;
+  }
+
+  function initFirebaseSync() {
+    if (!isFirebaseConfigured() || typeof firebase === 'undefined') {
+      setSyncStatus('', 'Local Mode');
+      return;
+    }
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CONFIG);
+      }
+      firebaseAuth = firebase.auth();
+      firebaseDb = firebase.firestore();
+      firebaseReady = true;
+      setSyncStatus('', 'Sign In to Sync');
+
+      firebaseAuth.onAuthStateChanged(async (user) => {
+        currentGoogleUser = user || null;
+        if (user) {
+          appState.user = {
+            uid: user.uid,
+            email: user.email || '',
+            name: user.displayName || user.email || 'Google User',
+            loggedIn: true
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          setSyncStatus('syncing', 'Syncing...');
+          await pullFromCloudAndSync(user.uid);
+          if (currentRoute === 'settings' || currentRoute === 'account') {
+            renderRoute(currentRoute);
+          }
+        } else {
+          appState.user = { uid: null, email: '', name: '', loggedIn: false };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          setSyncStatus('', 'Sign In to Sync');
+        }
+      });
+    } catch (err) {
+      console.error('Firebase init error:', err);
+      setSyncStatus('error', 'Sync Config Error');
+    }
+  }
+
+  async function signInWithGoogle() {
+    if (!firebaseReady || !firebaseAuth) {
+      showToast('Configure FIREBASE_CONFIG in the HTML file to enable Google Sign-In.');
+      return;
+    }
+    try {
+      setSyncStatus('syncing', 'Signing in...');
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await firebaseAuth.signInWithPopup(provider);
+      showToast('Signed in with Google — multi-device sync active');
+    } catch (err) {
+      console.error('Google Sign-In error:', err);
+      setSyncStatus('error', 'Sign-In Failed');
+      showToast(err.message || 'Google Sign-In failed');
+    }
+  }
+
+  async function signOutGoogle() {
+    if (!firebaseReady || !firebaseAuth) {
+      showToast('Not signed in with Google');
+      return;
+    }
+    try {
+      await pushStateToCloud(true);
+      await firebaseAuth.signOut();
+      showToast('Signed out of Google');
+      if (currentRoute === 'settings' || currentRoute === 'account') {
+        renderRoute(currentRoute);
+      }
+    } catch (err) {
+      showToast('Sign-out error');
+    }
+  }
+
+  function getUserCloudDocRef(uid) {
+    return firebaseDb.collection('users').doc(uid).collection('salesAppData').doc('state');
+  }
+
+  async function pullFromCloudAndSync(uid) {
+    if (!firebaseReady || !firebaseDb || !uid) return;
+    try {
+      const docRef = getUserCloudDocRef(uid);
+      const snap = await docRef.get();
+      const localUpdatedAt = Number(appState.updatedAt || 0);
+
+      if (snap.exists) {
+        const cloudData = snap.data() || {};
+        const cloudUpdatedAt = Number(cloudData.updatedAt || 0);
+        const cloudState = cloudData.state;
+
+        if (cloudState && Array.isArray(cloudState.stores) && cloudState.stores.length) {
+          if (cloudUpdatedAt >= localUpdatedAt) {
+            isApplyingRemoteState = true;
+            cloudState.stores = cloudState.stores.map(migrateStore);
+            cloudState.updatedAt = cloudUpdatedAt;
+            appState = cloudState;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            isApplyingRemoteState = false;
+            renderRoute(currentRoute);
+            setSyncStatus('synced', 'Cloud Synced');
+            return;
+          }
+        }
+      }
+
+      // If cloud is empty or local is newer, push local state to cloud
+      await pushStateToCloud(true);
+    } catch (err) {
+      console.error('Cloud pull error:', err);
+      setSyncStatus('error', 'Sync Offline');
+    }
+  }
+
+  async function pushStateToCloud(immediate = false) {
+    if (!firebaseReady || !firebaseDb || !currentGoogleUser || isApplyingRemoteState) return;
+    const runPush = async () => {
+      try {
+        setSyncStatus('syncing', 'Saving...');
+        const uid = currentGoogleUser.uid;
+        await getUserCloudDocRef(uid).set({
+          updatedAt: Number(appState.updatedAt || Date.now()),
+          email: currentGoogleUser.email || '',
+          state: JSON.parse(JSON.stringify(appState))
+        }, { merge: false });
+        setSyncStatus('synced', 'Cloud Synced');
+      } catch (err) {
+        console.error('Cloud push error:', err);
+        setSyncStatus('error', 'Sync Error');
+      }
+    };
+
+    if (immediate) {
+      clearTimeout(syncDebounceTimer);
+      await runPush();
+    } else {
+      clearTimeout(syncDebounceTimer);
+      syncDebounceTimer = setTimeout(runPush, 500);
+    }
+  }
+
+  async function manualCloudSync() {
+    if (!isFirebaseConfigured()) {
+      showToast('Local Mode active. Add Firebase keys in code for Google Sign-In & cloud sync.');
+      return;
+    }
+    if (!currentGoogleUser) {
+      await signInWithGoogle();
+      return;
+    }
+    setSyncStatus('syncing', 'Syncing...');
+    await pullFromCloudAndSync(currentGoogleUser.uid);
+    showToast('Synced with cloud');
+  }
+
+  // =========================================================================
+  // 1. PERSISTENT STORAGE & AUTOMATIC SCHEMA MIGRATION
+  // =========================================================================
+  const STORAGE_KEY = 'eliteens360_v1_data';
+
+  const DEFAULT_STORE = () => ({
+    id: 'store_' + Date.now(),
+    name: 'AK TRADERS',
+    state: 'Tamil Nadu',
+    phone: '',
+    email: '',
+    address: '',
+    gstin: '',
+    showGls: false,
+    invoicePrefix: 'INV-',
+    invoiceNextNum: 1,
+    invoiceDesign: 'Classic',
+    printColor: 'Color',
+    pageSize: 'A4',
+    units: ['PCS', 'BOX', 'KG', 'MTR', 'LTR', 'SET'],
+    categories: ['General', 'Electricals', 'Lighting', 'Hardware'],
+    taxGroups: [
+      { id: 'tg0', name: 'Exempt 0%', rate: 0 },
+      { id: 'tg5', name: 'GST 5%', rate: 5 },
+      { id: 'tg12', name: 'GST 12%', rate: 12 },
+      { id: 'tg18', name: 'GST 18%', rate: 18 },
+      { id: 'tg28', name: 'GST 28%', rate: 28 }
+    ],
+    products: [
+      { id: 'p_sk500', name: 'SK500', sku: 'SK500', hsn: '8539', category: 'General', unit: 'PCS', purchasePrice: 10, sellingPrice: 12, gstRate: 18, stock: 25, lowStock: 5, active: true, barcode: '89012345001' }
+    ],
+    customers: [
+      { id: 'c_1', name: 'Walk-in Customer', phone: '', email: '', address: '', state: 'Tamil Nadu', gstin: '', balance: 0 }
+    ],
+    suppliers: [],
+    bills: [],
+    saleReturns: [],
+    purchases: [],
+    purchaseReturns: [],
+    commercialDocs: [],
+    payments: [],
+    stockMovements: [],
+    expenses: [],
+    expenseCategories: ['Transport', 'Packaging', 'Rent', 'Utilities', 'Salary', 'Maintenance'],
+    accounts: [
+      { id: 'acc_cash', name: 'Cash Drawer', type: 'Cash', balance: 0 },
+      { id: 'acc_bank', name: 'Primary Bank / UPI', type: 'Bank', balance: 0 }
+    ],
+    transactions: []
+  });
+
+  function migrateStore(st) {
+    const def = DEFAULT_STORE();
+    Object.keys(def).forEach(k => {
+      if (st[k] === undefined) st[k] = def[k];
+    });
+    st.products = (st.products || []).map(p => ({
+      ...p,
+      gstRate: Number(p.gstRate ?? 18),
+      stock: Number(p.stock ?? 0),
+      lowStock: Number(p.lowStock ?? 5),
+      purchasePrice: Number(p.purchasePrice ?? 0),
+      sellingPrice: Number(p.sellingPrice ?? 0),
+      active: p.active !== false
+    }));
+    st.customers = (st.customers || []).map(c => ({
+      address: '', state: st.state || 'Tamil Nadu', ...c, balance: Number(c.balance ?? 0)
+    }));
+    st.suppliers = (st.suppliers || []).map(s => ({
+      address: '', state: st.state || 'Tamil Nadu', ...s, balance: Number(s.balance ?? 0)
+    }));
+    st.bills = (st.bills || []).map(b => ({
+      supplyType: 'Intra-State (CGST+SGST)',
+      paid: Number(b.paid || 0),
+      items: b.items || [],
+      ...b
+    }));
+    st.saleReturns = st.saleReturns || [];
+    st.purchases = st.purchases || [];
+    st.purchaseReturns = st.purchaseReturns || [];
+    st.commercialDocs = st.commercialDocs || [];
+    st.payments = st.payments || [];
+    st.stockMovements = st.stockMovements || [];
+    st.expenses = st.expenses || [];
+    st.accounts = st.accounts || def.accounts;
+    st.transactions = st.transactions || [];
+    return st;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.stores) && parsed.stores.length) {
+          parsed.stores = parsed.stores.map(migrateStore);
+          parsed.updatedAt = Number(parsed.updatedAt || Date.now());
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.error('Storage recovery triggered:', e);
+    }
+    const initialStore = DEFAULT_STORE();
+    return {
+      updatedAt: Date.now(),
+      user: { uid: null, email: '', name: '', loggedIn: false },
+      activeStoreId: initialStore.id,
+      stores: [initialStore]
+    };
+  }
+
+  let appState = loadState();
+  let currentRoute = 'dashboard';
+  let billDrafts = [createEmptyBillDraft(1)];
+  let activeDraftIndex = 0;
+  let editingBillId = null;
+
+  function saveState() {
+    appState.updatedAt = Date.now();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    } catch (e) {
+      showToast('Storage quota warning: Please export a JSON backup.');
+    }
+    pushStateToCloud(false);
+  }
+
+  function getStore() {
+    let s = appState.stores.find(x => x.id === appState.activeStoreId);
+    if (!s) {
+      s = appState.stores[0] || DEFAULT_STORE();
+      if (!appState.stores.length) appState.stores.push(s);
+      appState.activeStoreId = s.id;
+    }
+    document.getElementById('topbar-store-pill').textContent = s.name;
+    return s;
+  }
+
+  // =========================================================================
+  // 2. FORMATTING & VALIDATION HELPERS
+  // =========================================================================
+  function todayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function fmtCurrency(num) {
+    const val = Number(num || 0);
+    return '₹' + val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtShortCurrency(num) {
+    const val = Number(num || 0);
+    return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  }
+
+  function escapeHtml(val) {
+    return String(val == null ? '' : val).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function logStockMovement(store, { productId, productName, type, qty, ref, note }) {
+    store.stockMovements.unshift({
+      id: 'sm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      date: todayISO(),
+      time: new Date().toTimeString().slice(0, 5),
+      productId,
+      productName,
+      type,
+      qty: Number(qty),
+      ref: ref || '',
+      note: note || ''
+    });
+  }
+
+  function recalculateCustomerBalance(store, customerId) {
+    if (!customerId) return;
+    const cust = store.customers.find(c => c.id === customerId);
+    if (!cust) return;
+    const billedDue = store.bills
+      .filter(b => b.customerId === customerId || (!b.customerId && b.customerName === cust.name))
+      .reduce((sum, b) => {
+        const ret = store.saleReturns.filter(r => r.billId === b.id).reduce((s, r) => s + Number(r.total || 0), 0);
+        return sum + Math.max(0, Number(b.total || 0) - Number(b.paid || 0) - ret);
+      }, 0);
+    const extraPayments = store.payments
+      .filter(p => p.partyType === 'Customer' && p.partyId === customerId && !p.billId)
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    cust.balance = Math.max(0, Number((billedDue - extraPayments).toFixed(2)));
+  }
+
+  function recalculateSupplierBalance(store, supplierId) {
+    if (!supplierId) return;
+    const sup = store.suppliers.find(s => s.id === supplierId);
+    if (!sup) return;
+    const purDue = store.purchases
+      .filter(p => p.supplierId === supplierId || (!p.supplierId && p.supplier === sup.name))
+      .reduce((sum, p) => {
+        const ret = store.purchaseReturns.filter(r => r.purchaseId === p.id).reduce((s, r) => s + Number(r.total || 0), 0);
+        return sum + Math.max(0, Number(p.total || 0) - Number(p.paid || 0) - ret);
+      }, 0);
+    const extraPayments = store.payments
+      .filter(p => p.partyType === 'Supplier' && p.partyId === supplierId && !p.purchaseId)
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    sup.balance = Math.max(0, Number((purDue - extraPayments).toFixed(2)));
+  }
+
+  // =========================================================================
+  // 3. DRAWER & ROUTING
+  // =========================================================================
+  const DRAWER_MENU = [
+    { id: 'dashboard', label: 'Dashboard', icon: 'grid' },
+    {
+      id: 'billing-group', label: 'Sales & Billing', icon: 'receipt', children: [
+        { id: 'create-bill', label: '+ Create New Bill' },
+        { id: 'sales', label: 'Sales Invoices' },
+        { id: 'sale-return', label: 'Sale Return' },
+        { id: 'quotations', label: 'Quotations' },
+        { id: 'proforma-invoice', label: 'Proforma Invoice' },
+        { id: 'sale-order', label: 'Sale Order' },
+        { id: 'delivery-challan', label: 'Delivery Challan' },
+        { id: 'payment-in', label: 'Payment-In (Customer)' }
+      ]
+    },
+    {
+      id: 'purchases-group', label: 'Purchases', icon: 'truck', children: [
+        { id: 'purchases', label: 'Purchase Bills' },
+        { id: 'purchase-return', label: 'Purchase Return' },
+        { id: 'purchase-order', label: 'Purchase Order' },
+        { id: 'payment-out', label: 'Payment-Out (Supplier)' }
+      ]
+    },
+    {
+      id: 'products-group', label: 'Products & Inventory', icon: 'box', children: [
+        { id: 'products', label: 'Product Catalog' },
+        { id: 'inventory', label: 'Inventory & Stock Ledger' },
+        { id: 'categories', label: 'Categories' },
+        { id: 'barcodes', label: 'Barcode Labels' }
+      ]
+    },
+    {
+      id: 'party-group', label: 'Parties', icon: 'users', children: [
+        { id: 'customers', label: 'Customers' },
+        { id: 'suppliers', label: 'Suppliers' }
+      ]
+    },
+    { id: 'expenses', label: 'Expenses', icon: 'wallet' },
+    { id: 'bank-cash', label: 'Bank & Cash', icon: 'bank' },
+    { id: 'invoices', label: 'All Documents Summary', icon: 'file' },
+    {
+      id: 'reports-group', label: 'Business Reports', icon: 'chart', children: [
+        { section: 'OVERVIEW & SALES' },
+        { id: 'reports', label: 'Executive Summary' },
+        { id: 'report-sales', label: 'Sales Report (Daily/Custom)' },
+        { id: 'report-product-sales', label: 'Product-wise Sales' },
+        { id: 'report-customer-sales', label: 'Customer-wise Sales' },
+        { id: 'report-returns', label: 'Sales Return Report' },
+        { section: 'PURCHASE, EXPENSE & TAX' },
+        { id: 'report-purchase', label: 'Purchase Report' },
+        { id: 'report-expenses', label: 'Expense Report' },
+        { id: 'report-gst', label: 'GST Report (CGST/SGST/IGST)' },
+        { section: 'ACCOUNTING & STOCK' },
+        { id: 'report-pnl', label: 'Profit & Loss Statement' },
+        { id: 'report-daybook', label: 'Day Book & Transactions' },
+        { id: 'report-stock', label: 'Inventory Valuation Report' }
+      ]
+    },
+    { id: 'settings', label: 'Settings, Sign-In & Backup', icon: 'settings' }
+  ];
+
+  let openGroups = { 'billing-group': true, 'reports-group': false };
+
+  function renderDrawer() {
+    const store = getStore();
+    document.getElementById('drawer-store-name').textContent = store.name;
+    document.getElementById('drawer-list').innerHTML = DRAWER_MENU.map(item => {
+      if (item.children) {
+        const isOpen = !!openGroups[item.id];
+        return `
+          <div>
+            <button class="drawer-item" onclick="openGroups['${item.id}']=!openGroups['${item.id}'];renderDrawer()">
+              <span class="drawer-item-left">${getIconSvg(item.icon)}<span>${item.label}</span></span>
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="transform:rotate(${isOpen ? 180 : 0}deg);transition:0.15s"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="drawer-sub ${isOpen ? 'open' : ''}">
+              ${item.children.map(ch => ch.section
+                ? `<div class="drawer-section-label">${ch.section}</div>`
+                : `<button class="drawer-item ${currentRoute === ch.id ? 'active' : ''}" onclick="navigate('${ch.id}');toggleDrawer(false)">${ch.label}</button>`
+              ).join('')}
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <button class="drawer-item ${currentRoute === item.id ? 'active' : ''}" onclick="navigate('${item.id}');toggleDrawer(false)">
+          <span class="drawer-item-left">${getIconSvg(item.icon)}<span>${item.label}</span></span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function toggleDrawer(open) {
+    document.getElementById('drawer').classList.toggle('open', open);
+    document.getElementById('drawer-backdrop').classList.toggle('open', open);
+    if (open) renderDrawer();
+  }
+
+  function navigate(route) {
+    if (currentRoute === 'create-bill' && route !== 'create-bill' && editingBillId) {
+      editingBillId = null;
+      billDrafts[activeDraftIndex] = createEmptyBillDraft(activeDraftIndex + 1);
+    }
+    currentRoute = route;
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.route === route);
+    });
+    renderRoute(route);
+    document.getElementById('main-content').scrollTop = 0;
+  }
+
+  function renderRoute(route) {
+    const titleEl = document.getElementById('topbar-title');
+    const container = document.getElementById('main-content');
+    getStore();
+
+    const TITLES = {
+      'dashboard': 'Dashboard',
+      'create-bill': editingBillId ? 'Edit Bill' : 'Create Bill',
+      'products': 'Product Catalog',
+      'inventory': 'Inventory & Stock Ledger',
+      'account': 'Account & Modules',
+      'sales': 'Sales Invoices',
+      'sale-return': 'Sale Returns',
+      'delivery-challan': 'Delivery Challans',
+      'proforma-invoice': 'Proforma Invoices',
+      'sale-order': 'Sale Orders',
+      'quotations': 'Quotations',
+      'payment-in': 'Payment-In (Collections)',
+      'purchases': 'Purchase Bills',
+      'purchase-return': 'Purchase Returns',
+      'purchase-order': 'Purchase Orders',
+      'payment-out': 'Payment-Out (Suppliers)',
+      'invoices': 'All Documents Summary',
+      'categories': 'Product Categories',
+      'barcodes': 'Barcode Labels',
+      'customers': 'Customers',
+      'suppliers': 'Suppliers',
+      'expenses': 'Expenses',
+      'bank-cash': 'Bank & Cash Accounts',
+      'reports': 'Business Reports',
+      'settings': 'Settings, Sign-In & Backup'
+    };
+
+    titleEl.textContent = TITLES[route] || 'Reports';
+
+    switch (route) {
+      case 'dashboard': renderDashboard(container); break;
+      case 'create-bill': renderCreateBill(container); break;
+      case 'products': renderProducts(container); break;
+      case 'inventory': renderInventory(container); break;
+      case 'account': renderAccount(container); break;
+      case 'sales': renderSalesList(container); break;
+      case 'sale-return': renderSaleReturns(container); break;
+      case 'quotations': renderCommercialDocs(container, 'Quotation'); break;
+      case 'proforma-invoice': renderCommercialDocs(container, 'Proforma Invoice'); break;
+      case 'sale-order': renderCommercialDocs(container, 'Sale Order'); break;
+      case 'delivery-challan': renderCommercialDocs(container, 'Delivery Challan'); break;
+      case 'purchase-order': renderCommercialDocs(container, 'Purchase Order'); break;
+      case 'payment-in': renderPaymentsModule(container, 'Customer'); break;
+      case 'payment-out': renderPaymentsModule(container, 'Supplier'); break;
+      case 'purchases': renderPurchases(container); break;
+      case 'purchase-return': renderPurchaseReturns(container); break;
+      case 'invoices': renderInvoices(container); break;
+      case 'categories': renderCategories(container); break;
+      case 'barcodes': renderBarcodes(container); break;
+      case 'customers': renderParties(container, 'Customer'); break;
+      case 'suppliers': renderParties(container, 'Supplier'); break;
+      case 'expenses': renderExpenses(container); break;
+      case 'bank-cash': renderBankCash(container); break;
+      case 'reports': renderReports(container); break;
+      case 'settings': renderSettings(container); break;
+      default:
+        if (route.startsWith('report-')) renderSpecificReport(container, route);
+        else renderDashboard(container);
+    }
+  }
+
+  // =========================================================================
+  // 4. DASHBOARD VIEW
+  // =========================================================================
+  let chartPeriod = 'this';
+
+  function renderDashboard(el) {
+    const store = getStore();
+    const todayStr = todayISO();
+    const thisMonthPrefix = todayStr.slice(0, 7);
+    const prevDate = new Date();
+    prevDate.setMonth(prevDate.getMonth() - 1);
+    const lastMonthPrefix = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+
+    const todayBills = store.bills.filter(b => b.date === todayStr);
+    const todayReturns = store.saleReturns.filter(r => r.date === todayStr);
+    const todaySales = todayBills.reduce((s, b) => s + Number(b.total || 0), 0) - todayReturns.reduce((s, r) => s + Number(r.total || 0), 0);
+    const todayCogs = todayBills.reduce((s, b) => s + (b.items || []).reduce((is, i) => is + Number(i.cost || 0) * Number(i.qty || 0), 0), 0);
+    const todayProfit = todaySales - todayCogs;
+
+    const totalSales = store.bills.reduce((s, b) => s + Number(b.total || 0), 0) - store.saleReturns.reduce((s, r) => s + Number(r.total || 0), 0);
+    const totalPurchases = store.purchases.reduce((s, p) => s + Number(p.total || 0), 0) - store.purchaseReturns.reduce((s, r) => s + Number(r.total || 0), 0);
+    const totalExpenses = store.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const totalDue = store.customers.reduce((s, c) => s + Number(c.balance || 0), 0);
+    const inventoryValue = store.products.reduce((s, p) => s + Math.max(0, Number(p.stock || 0)) * Number(p.purchasePrice || 0), 0);
+    const lowStockItems = store.products.filter(p => Number(p.stock || 0) <= Number(p.lowStock || 5));
+
+    const targetMonthPrefix = chartPeriod === 'this' ? thisMonthPrefix : lastMonthPrefix;
+    const monthBills = store.bills.filter(b => (b.date || '').startsWith(targetMonthPrefix));
+    const monthReturns = store.saleReturns.filter(r => (r.date || '').startsWith(targetMonthPrefix));
+    const monthSales = monthBills.reduce((s, b) => s + Number(b.total || 0), 0) - monthReturns.reduce((s, r) => s + Number(r.total || 0), 0);
+
+    const dailyTotals = Array(31).fill(0);
+    monthBills.forEach(b => {
+      const day = parseInt((b.date || '').split('-')[2], 10);
+      if (day >= 1 && day <= 31) dailyTotals[day - 1] += Number(b.total || 0);
+    });
+    monthReturns.forEach(r => {
+      const day = parseInt((r.date || '').split('-')[2], 10);
+      if (day >= 1 && day <= 31) dailyTotals[day - 1] -= Number(r.total || 0);
+    });
+    const maxDaily = Math.max(...dailyTotals, 1);
+
+    el.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Dashboard</h1>
+          <div class="page-subtitle">Real-time overview for ${escapeHtml(store.name)}</div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="navigate('create-bill')">+ Create Bill</button>
+        <button class="btn btn-outline" onclick="navigate('purchases')">+ Record Purchase</button>
+        <button class="btn btn-outline" onclick="navigate('sale-return')">↺ Sale Return</button>
+        <button class="btn btn-outline" onclick="navigate('payment-in')">₹ Payment-In</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Today's Sales</div>
+          <div class="kpi-val text-blue">${fmtCurrency(todaySales)}</div>
+          <div class="kpi-sub">${todayBills.length} bill(s) today</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Today's Profit</div>
+          <div class="kpi-val ${todayProfit >= 0 ? 'text-green' : 'text-red'}">${fmtCurrency(todayProfit)}</div>
+          <div class="kpi-sub">Sales minus COGS</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Sales (Net)</div>
+          <div class="kpi-val">${fmtCurrency(totalSales)}</div>
+          <div class="kpi-sub">${store.bills.length} total invoice(s)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Purchases</div>
+          <div class="kpi-val">${fmtCurrency(totalPurchases)}</div>
+          <div class="kpi-sub">${store.purchases.length} purchase(s)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Expenses</div>
+          <div class="kpi-val text-red">${fmtCurrency(totalExpenses)}</div>
+          <div class="kpi-sub">${store.expenses.length} entry(s)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Customer Outstanding</div>
+          <div class="kpi-val text-red">${fmtCurrency(totalDue)}</div>
+          <div class="kpi-sub">Receivable balance</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Inventory Value</div>
+          <div class="kpi-val text-green">${fmtCurrency(inventoryValue)}</div>
+          <div class="kpi-sub">${store.products.length} total product(s)</div>
+        </div>
+        <div class="kpi-card" style="cursor:pointer;" onclick="navigate('inventory')">
+          <div class="kpi-label">Low Stock Alerts</div>
+          <div class="kpi-val ${lowStockItems.length ? 'text-red' : 'text-green'}">${lowStockItems.length}</div>
+          <div class="kpi-sub">Tap to view stock</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <div style="font-size:13px;color:var(--text-muted);font-weight:600;">Sales (${chartPeriod === 'this' ? 'This Month' : 'Last Month'})</div>
+            <div style="font-size:24px;font-weight:800;">${fmtCurrency(monthSales)}</div>
+          </div>
+          <div style="display:flex;gap:14px;font-size:13px;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="radio" name="chartPeriod" ${chartPeriod === 'this' ? 'checked' : ''} onchange="chartPeriod='this';renderRoute('dashboard')"> This month
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="radio" name="chartPeriod" ${chartPeriod === 'last' ? 'checked' : ''} onchange="chartPeriod='last';renderRoute('dashboard')"> Last month
+            </label>
+          </div>
+        </div>
+        <div class="chart-box">
+          ${dailyTotals.map((val, idx) => {
+            const h = val <= 0 ? 3 : Math.max(6, Math.round((val / maxDaily) * 100));
+            return `<div class="chart-bar" style="height:${h}%" title="Day ${idx + 1}: ${fmtCurrency(val)}"></div>`;
+          }).join('')}
+        </div>
+        <div class="chart-axis"><span>Day 1</span><span>Day 15</span><span>Day 31</span></div>
+      </div>
+
+      ${lowStockItems.length > 0 ? `
+        <div class="card" style="border-color:#fecaca;background:#fffafa;">
+          <div class="card-title" style="color:var(--danger);">⚠ Low-Stock Products (${lowStockItems.length})</div>
+          ${lowStockItems.slice(0, 5).map(p => `
+            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #fee2e2;font-size:13px;">
+              <strong>${escapeHtml(p.name)}</strong>
+              <span class="badge badge-danger">${p.stock} ${escapeHtml(p.unit || 'PCS')} left (Min: ${p.lowStock})</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div class="card-title" style="margin:0;">Recent Sales Invoices</div>
+          <button class="btn btn-outline btn-sm" onclick="navigate('sales')">View All</button>
+        </div>
+        ${store.bills.length === 0
+          ? `<div style="text-align:center;padding:20px 0;color:var(--text-muted);font-size:13px;">No bills created yet.</div>`
+          : store.bills.slice().reverse().slice(0, 5).map(b => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+                <div>
+                  <div style="font-weight:700;font-size:14px;">${escapeHtml(b.invoiceNo)} • ${escapeHtml(b.customerName)}</div>
+                  <div style="font-size:12px;color:var(--text-muted);">${b.date} ${b.time || ''} • ${b.supplyType || 'Intra-State'}</div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-weight:800;font-size:14px;">${fmtCurrency(b.total)}</div>
+                  <div style="font-size:11px;color:${b.total - b.paid > 0.01 ? 'var(--danger)' : 'var(--success)'};">
+                    ${b.total - b.paid > 0.01 ? 'Due: ' + fmtCurrency(b.total - b.paid) : 'Paid'}
+                  </div>
+                </div>
+              </div>
+            `).join('')
+        }
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 5. CREATE & EDIT BILL (POS) MODULE
+  // =========================================================================
+  function createEmptyBillDraft(num) {
+    const store = typeof getStore === 'function' ? getStore() : { customers: [] };
+    const defaultCust = (store.customers || [])[0];
+    return {
+      id: 'draft_' + Date.now() + '_' + num,
+      label: num === 1 ? 'New bill' : `Bill #${num}`,
+      customerId: defaultCust ? defaultCust.id : '',
+      customerSearch: defaultCust ? defaultCust.name : '',
+      taxMode: 'With GST',
+      supplyType: 'Intra-State (CGST+SGST)',
+      items: [],
+      discountPct: 0,
+      date: todayISO(),
+      time: new Date().toTimeString().slice(0, 5),
+      paymentAccountId: '',
+      paidAmount: 0,
+      notes: ''
+    };
+  }
+
+  function calculateDraftTotals(draft) {
+    const rawSubtotal = draft.items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.qty || 0)), 0);
+    const itemDiscountTotal = draft.items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.qty || 0) * Number(item.discount || 0) / 100), 0);
+    const afterItemDiscount = Math.max(0, rawSubtotal - itemDiscountTotal);
+    const billDiscountAmt = afterItemDiscount * (Number(draft.discountPct || 0) / 100);
+    const discountAmt = itemDiscountTotal + billDiscountAmt;
+
+    let taxableAmount = 0;
+    let gstAmount = 0;
+    let grandTotal = 0;
+
+    draft.items.forEach(item => {
+      const lineGross = Number(item.price || 0) * Number(item.qty || 0);
+      const lineAfterItemDisc = lineGross * (1 - Number(item.discount || 0) / 100);
+      const allocatedBillDisc = afterItemDiscount > 0 ? billDiscountAmt * (lineAfterItemDisc / afterItemDiscount) : 0;
+      const lineNet = Math.max(0, lineAfterItemDisc - allocatedBillDisc);
+      const rate = draft.taxMode === 'Without GST' ? 0 : Number(item.gstRate ?? 18);
+
+      if (draft.taxMode === 'Reverse GST') {
+        const base = rate > 0 ? lineNet / (1 + rate / 100) : lineNet;
+        taxableAmount += base;
+        gstAmount += (lineNet - base);
+        grandTotal += lineNet;
+      } else {
+        const tax = lineNet * (rate / 100);
+        taxableAmount += lineNet;
+        gstAmount += tax;
+        grandTotal += (lineNet + tax);
+      }
+    });
+
+    const isIGST = draft.supplyType === 'Inter-State (IGST)';
+    const cgstAmount = isIGST ? 0 : gstAmount / 2;
+    const sgstAmount = isIGST ? 0 : gstAmount / 2;
+    const igstAmount = isIGST ? gstAmount : 0;
+
+    return {
+      rawSubtotal: Number(rawSubtotal.toFixed(2)),
+      discountAmt: Number(discountAmt.toFixed(2)),
+      taxableAmount: Number(taxableAmount.toFixed(2)),
+      gstAmount: Number(gstAmount.toFixed(2)),
+      cgstAmount: Number(cgstAmount.toFixed(2)),
+      sgstAmount: Number(sgstAmount.toFixed(2)),
+      igstAmount: Number(igstAmount.toFixed(2)),
+      grandTotal: Number(grandTotal.toFixed(2))
+    };
+  }
+
+  function renderCreateBill(el) {
+    const store = getStore();
+    const draft = billDrafts[activeDraftIndex] || billDrafts[0];
+    const selectedCust = store.customers.find(c => c.id === draft.customerId);
+    const totals = calculateDraftTotals(draft);
+
+    el.innerHTML = `
+      <div class="bill-tabs">
+        ${billDrafts.map((d, idx) => `
+          <div class="bill-tab ${idx === activeDraftIndex ? 'active' : ''}" onclick="activeDraftIndex=${idx};renderCreateBill(document.getElementById('main-content'))">
+            <span>${escapeHtml(d.label)}</span>
+            ${billDrafts.length > 1 ? `<span onclick="event.stopPropagation();billDrafts.splice(${idx},1);activeDraftIndex=Math.max(0,activeDraftIndex-1);renderCreateBill(document.getElementById('main-content'))" style="font-weight:800;">×</span>` : ''}
+          </div>
+        `).join('')}
+        ${!editingBillId ? `<button class="btn btn-outline btn-sm" onclick="billDrafts.push(createEmptyBillDraft(billDrafts.length+1));activeDraftIndex=billDrafts.length-1;renderCreateBill(document.getElementById('main-content'))">+ Tab</button>` : ''}
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div class="card-title" style="margin:0;">Customer Details</div>
+          <button class="btn btn-outline btn-sm" onclick="openQuickCustomerModal()">+ New Customer</button>
+        </div>
+        <div class="search-box" style="margin-bottom:0;">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input class="input" id="bill-customer-search" autocomplete="off" placeholder="Search saved customer by name or mobile..." value="${escapeHtml(draft.customerSearch || '')}" oninput="searchBillCustomers(this.value)" onfocus="searchBillCustomers(this.value)">
+        </div>
+        <div id="bill-customer-results" style="margin-top:6px;"></div>
+        ${selectedCust ? `
+          <div style="margin-top:10px;padding:10px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;font-size:12px;">
+            <div style="display:flex;justify-content:space-between;">
+              <strong>${escapeHtml(selectedCust.name)}</strong>
+              <span class="badge ${selectedCust.balance > 0 ? 'badge-danger' : 'badge-success'}">Due: ${fmtCurrency(selectedCust.balance)}</span>
+            </div>
+            <div style="color:var(--text-muted);margin-top:2px;">
+              Phone: ${escapeHtml(selectedCust.phone || 'N/A')} • GSTIN: ${escapeHtml(selectedCust.gstin || 'Unregistered')} • State: ${escapeHtml(selectedCust.state || store.state)}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="card">
+        <div class="card-title">Products & GST Configuration</div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <div style="font-size:12px;color:var(--text-muted);font-weight:600;margin-bottom:4px;">Tax Calculation Mode</div>
+            <select class="select" onchange="billDrafts[activeDraftIndex].taxMode=this.value;renderCreateBill(document.getElementById('main-content'))">
+              ${['With GST', 'Without GST', 'Reverse GST'].map(m => `<option value="${m}" ${draft.taxMode === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--text-muted);font-weight:600;margin-bottom:4px;">GST Supply Type</div>
+            <select class="select" onchange="billDrafts[activeDraftIndex].supplyType=this.value;renderCreateBill(document.getElementById('main-content'))">
+              <option value="Intra-State (CGST+SGST)" ${draft.supplyType === 'Intra-State (CGST+SGST)' ? 'selected' : ''}>Intra-State (CGST + SGST)</option>
+              <option value="Inter-State (IGST)" ${draft.supplyType === 'Inter-State (IGST)' ? 'selected' : ''}>Inter-State (IGST)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <input class="input" id="barcode-scan-input" placeholder="Scan barcode or enter SKU..." onkeydown="if(event.key==='Enter') handleBarcodeScan(this.value)">
+          <button class="btn btn-outline" onclick="handleBarcodeScan(document.getElementById('barcode-scan-input').value)">Scan</button>
+        </div>
+
+        <div class="search-box" style="margin-bottom:6px;">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input class="input" id="bill-prod-search" placeholder="Search product by name, SKU, or category..." oninput="filterBillProductDropdown(this.value)" onfocus="filterBillProductDropdown(this.value)">
+        </div>
+        <div id="bill-prod-results" style="margin-bottom:10px;"></div>
+
+        ${draft.items.length === 0
+          ? `<div style="text-align:center;padding:20px 8px;color:var(--text-muted);font-size:13px;">No products added yet. Search or scan above to add items.</div>`
+          : draft.items.map((item, idx) => {
+              const lineGross = Number(item.price || 0) * Number(item.qty || 0);
+              const lineNet = lineGross * (1 - Number(item.discount || 0) / 100);
+              const rate = draft.taxMode === 'Without GST' ? 0 : Number(item.gstRate ?? 18);
+              const lineTotal = draft.taxMode === 'Reverse GST' ? lineNet : lineNet * (1 + rate / 100);
+              return `
+                <div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-top:10px;background:var(--surface-alt);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+                    <div>
+                      <div style="font-weight:700;font-size:14px;">${escapeHtml(item.name)}</div>
+                      <div style="font-size:11px;color:var(--text-muted);">Unit: ${escapeHtml(item.unit || 'PCS')} • Fixed GST: ${rate}%</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <strong>${fmtCurrency(lineTotal)}</strong>
+                      <button class="icon-btn" style="color:var(--danger);" onclick="billDrafts[activeDraftIndex].items.splice(${idx},1);renderCreateBill(document.getElementById('main-content'))" title="Remove">✕</button>
+                    </div>
+                  </div>
+                  <div class="bill-item-fields">
+                    <label class="bill-item-field">
+                      <span>Qty (${escapeHtml(item.unit || 'PCS')})</span>
+                      <input type="number" min="0.001" step="0.001" value="${item.qty}" onchange="updateBillItemField(${idx},'qty',this.value)">
+                    </label>
+                    <label class="bill-item-field">
+                      <span>Unit Price (₹)</span>
+                      <input type="number" min="0" step="0.01" value="${item.price}" onchange="updateBillItemField(${idx},'price',this.value)">
+                    </label>
+                    <label class="bill-item-field">
+                      <span>Discount %</span>
+                      <input type="number" min="0" max="100" step="0.01" value="${item.discount || 0}" onchange="updateBillItemField(${idx},'discount',this.value)">
+                    </label>
+                    <div class="bill-item-field">
+                      <span>Saved GST Rate</span>
+                      <strong style="padding:2px 0;">${Number(item.gstRate ?? 18)}%</strong>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')
+        }
+      </div>
+
+      <div class="card">
+        <div class="grid-3">
+          <div class="field">
+            <label>Overall Bill Discount %</label>
+            <input class="input" type="number" min="0" max="100" step="0.01" value="${draft.discountPct || 0}" onchange="billDrafts[activeDraftIndex].discountPct=Math.min(100,Math.max(0,Number(this.value)||0));renderCreateBill(document.getElementById('main-content'))">
+          </div>
+          <div class="field">
+            <label>Invoice Date</label>
+            <input class="input" type="date" value="${draft.date}" onchange="billDrafts[activeDraftIndex].date=this.value">
+          </div>
+          <div class="field">
+            <label>Invoice Time</label>
+            <input class="input" type="time" value="${draft.time}" onchange="billDrafts[activeDraftIndex].time=this.value">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Payment Mode / Account</label>
+            <select class="select" onchange="selectBillPaymentAccount(this.value, ${totals.grandTotal})">
+              <option value="" ${!draft.paymentAccountId ? 'selected' : ''}>Credit Sale (Unpaid / Due)</option>
+              ${store.accounts.map(a => `<option value="${a.id}" ${draft.paymentAccountId === a.id ? 'selected' : ''}>${escapeHtml(a.name)} (${a.type})</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>Amount Paid Now (₹)</label>
+            <input class="input" type="number" min="0" step="0.01" ${!draft.paymentAccountId ? 'disabled' : ''} value="${draft.paymentAccountId ? draft.paidAmount : 0}" oninput="billDrafts[activeDraftIndex].paidAmount=Number(this.value)">
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:0;">
+          <label>Invoice Notes / Terms</label>
+          <input class="input" placeholder="Optional delivery or payment terms..." value="${escapeHtml(draft.notes)}" oninput="billDrafts[activeDraftIndex].notes=this.value">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Invoice Summary</div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;">
+          <span class="text-muted">Item Subtotal:</span>
+          <strong>${fmtCurrency(totals.rawSubtotal)}</strong>
+        </div>
+        ${totals.discountAmt > 0 ? `
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;color:var(--success);">
+            <span>Total Discount:</span>
+            <strong>-${fmtCurrency(totals.discountAmt)}</strong>
+          </div>
+        ` : ''}
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;">
+          <span class="text-muted">Taxable Value:</span>
+          <strong>${fmtCurrency(totals.taxableAmount)}</strong>
+        </div>
+        ${draft.taxMode !== 'Without GST' ? (
+          draft.supplyType === 'Inter-State (IGST)'
+            ? `<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;"><span class="text-muted">IGST:</span><strong>${fmtCurrency(totals.igstAmount)}</strong></div>`
+            : `<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;"><span class="text-muted">CGST + SGST:</span><strong>${fmtCurrency(totals.cgstAmount)} + ${fmtCurrency(totals.sgstAmount)}</strong></div>`
+        ) : ''}
+        <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:800;border-top:1px solid var(--border);padding-top:8px;margin-top:6px;">
+          <span>Grand Total:</span>
+          <span class="text-blue">${fmtCurrency(totals.grandTotal)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px;margin-bottom:12px;">
+          <span class="text-muted">Balance Due:</span>
+          <strong class="${Math.max(0, totals.grandTotal - (draft.paymentAccountId ? Number(draft.paidAmount || 0) : 0)) > 0 ? 'text-red' : 'text-green'}">
+            ${fmtCurrency(Math.max(0, totals.grandTotal - (draft.paymentAccountId ? Number(draft.paidAmount || 0) : 0)))}
+          </strong>
+        </div>
+
+        <button class="btn btn-primary btn-block" onclick="completeBill()">
+          ${editingBillId ? '✓ Save Updated Invoice' : '✓ Complete & Generate Invoice'}
+        </button>
+      </div>
+    `;
+  }
+
+  function searchBillCustomers(query) {
+    const store = getStore();
+    const draft = billDrafts[activeDraftIndex];
+    draft.customerSearch = query;
+    const q = String(query || '').trim().toLowerCase();
+    const box = document.getElementById('bill-customer-results');
+    if (!box) return;
+    if (!q) {
+      box.innerHTML = '';
+      return;
+    }
+    const matches = store.customers.filter(c =>
+      (c.name || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q)
+    ).slice(0, 6);
+
+    box.innerHTML = `
+      <div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+        ${matches.map(c => `
+          <div style="padding:10px 12px;background:var(--surface-alt);border-bottom:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;align-items:center;" onclick="selectBillCustomer('${c.id}')">
+            <div>
+              <div style="font-weight:700;font-size:13px;">${escapeHtml(c.name)}</div>
+              <div style="font-size:11px;color:var(--text-muted);">${escapeHtml(c.phone || 'No mobile')} • ${escapeHtml(c.state || store.state)}</div>
+            </div>
+            <span style="font-size:12px;color:var(--primary);font-weight:600;">Select</span>
+          </div>
+        `).join('')}
+        <div style="padding:10px 12px;background:var(--surface);color:var(--primary);font-weight:700;font-size:13px;cursor:pointer;" onclick="openQuickCustomerModal('${escapeHtml(query.trim())}')">
+          + Add "${escapeHtml(query.trim())}" as new customer
+        </div>
+      </div>
+    `;
+  }
+
+  function selectBillCustomer(id) {
+    const store = getStore();
+    const c = store.customers.find(x => x.id === id);
+    if (!c) return;
+    const draft = billDrafts[activeDraftIndex];
+    draft.customerId = c.id;
+    draft.customerSearch = c.name;
+    if (c.state && store.state && c.state.trim().toLowerCase() !== store.state.trim().toLowerCase()) {
+      draft.supplyType = 'Inter-State (IGST)';
+    } else {
+      draft.supplyType = 'Intra-State (CGST+SGST)';
+    }
+    renderCreateBill(document.getElementById('main-content'));
+  }
+
+  function openQuickCustomerModal(prefillName = '') {
+    const store = getStore();
+    openModal(`
+      <div class="modal-title">Add New Customer</div>
+      <div class="field"><label>Customer Name *</label><input class="input" id="qc-name" value="${escapeHtml(prefillName)}"></div>
+      <div class="grid-2">
+        <div class="field"><label>Mobile Number</label><input class="input" id="qc-phone" placeholder="10-digit mobile"></div>
+        <div class="field"><label>State (for GST)</label><input class="input" id="qc-state" value="${escapeHtml(store.state || 'Tamil Nadu')}"></div>
+      </div>
+      <div class="field"><label>GSTIN (optional)</label><input class="input" id="qc-gstin"></div>
+      <div class="field"><label>Address (optional)</label><input class="input" id="qc-address"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveQuickCustomer()">Save & Select</button>
+      </div>
+    `);
+  }
+
+  function saveQuickCustomer() {
+    const name = document.getElementById('qc-name').value.trim();
+    if (!name) return showToast('Customer name is required');
+    const store = getStore();
+    const newCust = {
+      id: 'c_' + Date.now(),
+      name,
+      phone: document.getElementById('qc-phone').value.trim(),
+      state: document.getElementById('qc-state').value.trim() || store.state,
+      gstin: document.getElementById('qc-gstin').value.trim().toUpperCase(),
+      address: document.getElementById('qc-address').value.trim(),
+      email: '',
+      balance: 0
+    };
+    store.customers.push(newCust);
+    saveState();
+    closeModal();
+    selectBillCustomer(newCust.id);
+    showToast('Customer added & selected');
+  }
+
+  function filterBillProductDropdown(query) {
+    const store = getStore();
+    const box = document.getElementById('bill-prod-results');
+    if (!box) return;
+    const q = (query || '').trim().toLowerCase();
+    const matches = store.products.filter(p =>
+      p.active && (!q || p.name.toLowerCase().includes(q) || (p.sku && p.sku.toLowerCase().includes(q)) || (p.category && p.category.toLowerCase().includes(q)))
+    );
+    if (!matches.length) {
+      box.innerHTML = q ? `<div style="font-size:12px;color:var(--text-muted);padding:6px;">No active matching products found.</div>` : '';
+      return;
+    }
+    box.innerHTML = `
+      <div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+        ${matches.slice(0, 6).map(p => `
+          <div style="padding:10px 12px;background:var(--surface-alt);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="addProductToBill('${p.id}')">
+            <div>
+              <div style="font-weight:700;font-size:13px;">${escapeHtml(p.name)} <span style="font-weight:400;color:var(--text-muted);">(${escapeHtml(p.sku || 'No SKU')})</span></div>
+              <div style="font-size:11px;color:${p.stock <= 0 ? 'var(--danger)' : 'var(--text-muted)'};">
+                Stock: ${p.stock} ${escapeHtml(p.unit || 'PCS')} • GST: ${Number(p.gstRate ?? 18)}%
+              </div>
+            </div>
+            <div style="font-weight:700;color:var(--primary);">${fmtCurrency(p.sellingPrice)} +</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function handleBarcodeScan(code) {
+    const store = getStore();
+    const q = (code || '').trim().toLowerCase();
+    if (!q) return showToast('Enter or scan a barcode/SKU');
+    const found = store.products.find(p =>
+      p.active && ((p.barcode && p.barcode.toLowerCase() === q) || (p.sku && p.sku.toLowerCase() === q) || p.name.toLowerCase() === q)
+    );
+    if (found) {
+      addProductToBill(found.id);
+      showToast(`Added ${found.name}`);
+    } else {
+      showToast('No matching product for: ' + code);
+    }
+  }
+
+  function addProductToBill(prodId) {
+    const store = getStore();
+    const prod = store.products.find(p => p.id === prodId);
+    if (!prod) return;
+    const draft = billDrafts[activeDraftIndex];
+    const existing = draft.items.find(i => i.productId === prodId);
+    const currentQty = existing ? Number(existing.qty) : 0;
+
+    if (currentQty + 1 > Number(prod.stock || 0)) {
+      return showToast(`Insufficient stock for "${prod.name}" (Available: ${prod.stock})`);
+    }
+
+    if (existing) {
+      existing.qty = Number((currentQty + 1).toFixed(3));
+    } else {
+      draft.items.push({
+        productId: prod.id,
+        name: prod.name,
+        sku: prod.sku || '',
+        hsn: prod.hsn || '',
+        unit: prod.unit || 'PCS',
+        price: Number(prod.sellingPrice),
+        cost: Number(prod.purchasePrice || 0),
+        qty: 1,
+        gstRate: Number(prod.gstRate ?? 18),
+        discount: 0
+      });
+    }
+    renderCreateBill(document.getElementById('main-content'));
+  }
+
+  function updateBillItemField(idx, key, value) {
+    const store = getStore();
+    const item = billDrafts[activeDraftIndex].items[idx];
+    if (!item) return;
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0 || (key === 'qty' && n <= 0)) {
+      return showToast('Please enter a valid positive number');
+    }
+    if (key === 'qty') {
+      const prod = store.products.find(p => p.id === item.productId);
+      const oldBillQty = editingBillId
+        ? ((store.bills.find(b => b.id === editingBillId)?.items || []).find(x => x.productId === item.productId)?.qty || 0)
+        : 0;
+      const maxAvailable = prod ? Number(prod.stock || 0) + Number(oldBillQty) : Infinity;
+      if (n > maxAvailable) {
+        showToast(`Cannot exceed available stock (${maxAvailable})`);
+        renderCreateBill(document.getElementById('main-content'));
+        return;
+      }
+    }
+    item[key] = n;
+    renderCreateBill(document.getElementById('main-content'));
+  }
+
+  function selectBillPaymentAccount(accId, grandTotal) {
+    const draft = billDrafts[activeDraftIndex];
+    draft.paymentAccountId = accId;
+    draft.paidAmount = accId ? Number(grandTotal.toFixed(2)) : 0;
+    renderCreateBill(document.getElementById('main-content'));
+  }
+
+  function completeBill() {
+    const store = getStore();
+    const draft = billDrafts[activeDraftIndex];
+    if (!draft.items.length) return showToast('Add at least one product to the bill.');
+
+    const totals = calculateDraftTotals(draft);
+    const paid = draft.paymentAccountId ? Math.max(0, Number(draft.paidAmount || 0)) : 0;
+    if (paid > totals.grandTotal + 0.01) return showToast('Paid amount cannot exceed Grand Total.');
+
+    const existing = editingBillId ? store.bills.find(b => b.id === editingBillId) : null;
+
+    for (const item of draft.items) {
+      const p = store.products.find(x => x.id === item.productId);
+      if (p) {
+        const prevQty = existing
+          ? (existing.items || []).filter(x => x.productId === item.productId).reduce((s, x) => s + Number(x.qty || 0), 0)
+          : 0;
+        if (Number(item.qty) > Number(p.stock || 0) + prevQty + 1e-9) {
+          return showToast(`Insufficient stock for ${p.name}. Available: ${Number(p.stock || 0) + prevQty}`);
+        }
+      }
+    }
+
+    if (existing) {
+      (existing.items || []).forEach(item => {
+        const p = store.products.find(x => x.id === item.productId);
+        if (p) p.stock = Number((Number(p.stock || 0) + Number(item.qty || 0)).toFixed(3));
+      });
+      if (Number(existing.paid || 0) > 0 && existing.paymentAccountId) {
+        const oldAcc = store.accounts.find(a => a.id === existing.paymentAccountId);
+        if (oldAcc) oldAcc.balance = Number((Number(oldAcc.balance || 0) - Number(existing.paid)).toFixed(2));
+      }
+      store.transactions = store.transactions.filter(tx => !(tx.ref === existing.invoiceNo && tx.type === 'Sale Payment'));
+    }
+
+    const invoiceNo = existing
+      ? existing.invoiceNo
+      : `${store.invoicePrefix}${String(store.invoiceNextNum++).padStart(6, '0')}`;
+
+    draft.items.forEach(item => {
+      const p = store.products.find(x => x.id === item.productId);
+      if (p) {
+        p.stock = Number((Number(p.stock || 0) - Number(item.qty || 0)).toFixed(3));
+        logStockMovement(store, {
+          productId: p.id, productName: p.name, type: existing ? 'Sale (Edited)' : 'Sale',
+          qty: -Number(item.qty), ref: invoiceNo
+        });
+      }
+    });
+
+    const acc = store.accounts.find(a => a.id === draft.paymentAccountId);
+    if (paid > 0 && acc) {
+      acc.balance = Number((Number(acc.balance || 0) + paid).toFixed(2));
+      store.transactions.unshift({
+        id: 'tx_' + Date.now(), date: draft.date, type: 'Sale Payment',
+        accountName: acc.name, amount: paid, ref: invoiceNo
+      });
+    }
+
+    const selectedCust = store.customers.find(c => c.id === draft.customerId);
+    const customerName = selectedCust ? selectedCust.name : (draft.customerSearch.trim() || 'Walk-in Customer');
+
+    const billObj = {
+      id: existing ? existing.id : 'bill_' + Date.now(),
+      invoiceNo,
+      customerId: selectedCust ? selectedCust.id : '',
+      customerName,
+      taxMode: draft.taxMode,
+      supplyType: draft.supplyType,
+      discountPct: Number(draft.discountPct || 0),
+      discountAmount: totals.discountAmt,
+      subtotal: totals.rawSubtotal,
+      taxableAmount: totals.taxableAmount,
+      gstAmount: totals.gstAmount,
+      cgstAmount: totals.cgstAmount,
+      sgstAmount: totals.sgstAmount,
+      igstAmount: totals.igstAmount,
+      total: totals.grandTotal,
+      paid,
+      paymentAccountId: draft.paymentAccountId || '',
+      items: JSON.parse(JSON.stringify(draft.items)),
+      date: draft.date,
+      time: draft.time,
+      notes: draft.notes || ''
+    };
+
+    if (existing) {
+      const idx = store.bills.findIndex(b => b.id === existing.id);
+      store.bills[idx] = billObj;
+      if (existing.customerId) recalculateCustomerBalance(store, existing.customerId);
+    } else {
+      store.bills.push(billObj);
+    }
+    if (billObj.customerId) recalculateCustomerBalance(store, billObj.customerId);
+
+    saveState();
+    editingBillId = null;
+    billDrafts[activeDraftIndex] = createEmptyBillDraft(activeDraftIndex + 1);
+    showToast(existing ? `Invoice ${invoiceNo} updated!` : `Invoice ${invoiceNo} created!`);
+    navigate('sales');
+  }
+
+  function editBill(id) {
+    const store = getStore();
+    const b = store.bills.find(x => x.id === id);
+    if (!b) return showToast('Invoice not found');
+    editingBillId = id;
+    billDrafts = [{
+      id: 'edit_' + id,
+      label: 'Edit ' + b.invoiceNo,
+      customerId: b.customerId || (store.customers.find(c => c.name === b.customerName)?.id || ''),
+      customerSearch: b.customerName,
+      taxMode: b.taxMode || 'With GST',
+      supplyType: b.supplyType || 'Intra-State (CGST+SGST)',
+      items: JSON.parse(JSON.stringify(b.items || [])),
+      discountPct: Number(b.discountPct || 0),
+      date: b.date,
+      time: b.time || '00:00',
+      paymentAccountId: b.paymentAccountId || '',
+      paidAmount: Number(b.paid || 0),
+      notes: b.notes || ''
+    }];
+    activeDraftIndex = 0;
+    navigate('create-bill');
+  }
+
+  function deleteBill(id) {
+    const store = getStore();
+    const b = store.bills.find(x => x.id === id);
+    if (!b) return;
+    if (store.saleReturns.some(r => r.billId === id)) {
+      return showToast('Cannot delete invoice with linked Sale Returns. Delete the return first.');
+    }
+    if (!confirm(`Delete invoice ${b.invoiceNo}? Stock will be restored and account balance adjusted.`)) return;
+
+    (b.items || []).forEach(item => {
+      const p = store.products.find(x => x.id === item.productId);
+      if (p) {
+        p.stock = Number((Number(p.stock || 0) + Number(item.qty || 0)).toFixed(3));
+        logStockMovement(store, {
+          productId: p.id, productName: p.name, type: 'Bill Deleted (Restored)',
+          qty: Number(item.qty), ref: b.invoiceNo
+        });
+      }
+    });
+
+    if (Number(b.paid || 0) > 0 && b.paymentAccountId) {
+      const acc = store.accounts.find(a => a.id === b.paymentAccountId);
+      if (acc) acc.balance = Number((Number(acc.balance || 0) - Number(b.paid)).toFixed(2));
+    }
+    store.transactions = store.transactions.filter(tx => !(tx.ref === b.invoiceNo && tx.type === 'Sale Payment'));
+    store.bills = store.bills.filter(x => x.id !== id);
+    if (b.customerId) recalculateCustomerBalance(store, b.customerId);
+    saveState();
+    renderRoute(currentRoute);
+    showToast('Invoice deleted & stock restored');
+  }
+
+  function generateInvoiceHTML(b) {
+    const st = getStore();
+    const t = INVOICE_TEMPLATES.find(x => x.name === st.invoiceDesign) || INVOICE_TEMPLATES[0];
+    const cust = st.customers.find(c => c.id === b.customerId);
+    const isIGST = b.supplyType === 'Inter-State (IGST)';
+
+    const rows = (b.items || []).map((it, i) => {
+      const lineGross = Number(it.qty) * Number(it.price);
+      const lineNet = lineGross * (1 - Number(it.discount || 0) / 100);
+      const rate = b.taxMode === 'Without GST' ? 0 : Number(it.gstRate ?? 18);
+      const taxAmt = b.taxMode === 'Reverse GST' ? (lineNet - lineNet / (1 + rate / 100)) : (lineNet * rate / 100);
+      const lineTotal = b.taxMode === 'Reverse GST' ? lineNet : (lineNet + taxAmt);
+      return `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${escapeHtml(it.name)}</strong>${it.hsn ? `<br><small>HSN: ${escapeHtml(it.hsn)}</small>` : ''}</td>
+          <td>${Number(it.qty)} ${escapeHtml(it.unit || 'PCS')}</td>
+          <td>${fmtCurrency(it.price)}</td>
+          <td>${rate}% (${fmtCurrency(taxAmt)})</td>
+          <td style="text-align:right;"><strong>${fmtCurrency(lineTotal)}</strong></td>
+        </tr>
+      `;
+    }).join('');
+
+    return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(b.invoiceNo)}</title>
+      <style>
+        *{box-sizing:border-box}body{font:13px Arial,sans-serif;color:#0f172a;margin:0;padding:24px}
+        .head{border-bottom:3px solid ${t.accent};padding-bottom:14px;display:flex;justify-content:space-between;gap:20px}
+        .brand{font-size:24px;font-weight:800;color:${t.accent}}
+        table{width:100%;border-collapse:collapse;margin-top:20px}
+        th{background:${t.accent};color:#fff;text-align:left;padding:9px}
+        td{padding:9px;border-bottom:1px solid #e2e8f0}
+        .totals{margin:18px 0 0 auto;width:300px}
+        .totals div{display:flex;justify-content:space-between;padding:5px 0}
+        .grand{font-size:17px;font-weight:800;border-top:2px solid ${t.accent};padding-top:8px;margin-top:6px}
+        .foot{margin-top:36px;border-top:1px solid #cbd5e1;padding-top:10px;color:#475569;font-size:12px}
+        @media print{body{padding:10mm}}
+      </style></head><body>
+      <div class="head">
+        <div>
+          <div class="brand">${escapeHtml(st.name)}</div>
+          <div>${escapeHtml(st.address || '')}</div>
+          <div>${st.phone ? 'Phone: ' + escapeHtml(st.phone) : ''} ${st.email ? '• ' + escapeHtml(st.email) : ''}</div>
+          <div><strong>GSTIN:</strong> ${escapeHtml(st.gstin || 'Unregistered')}</div>
+        </div>
+        <div style="text-align:right;">
+          <h2 style="margin:0 0 6px;color:${t.accent};">TAX INVOICE</h2>
+          <div><strong>Invoice #:</strong> ${escapeHtml(b.invoiceNo)}</div>
+          <div><strong>Date:</strong> ${escapeHtml(b.date)} ${escapeHtml(b.time || '')}</div>
+          <div><strong>Supply:</strong> ${escapeHtml(b.supplyType || 'Intra-State')}</div>
+        </div>
+      </div>
+      <div style="margin-top:14px;padding:10px;background:#f8fafc;border-radius:6px;">
+        <strong>Bill To:</strong> ${escapeHtml(b.customerName)}<br>
+        ${cust?.phone ? `Phone: ${escapeHtml(cust.phone)} • ` : ''}${cust?.gstin ? `GSTIN: ${escapeHtml(cust.gstin)}` : ''}
+        ${cust?.address ? `<br>Address: ${escapeHtml(cust.address)}` : ''}
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>Item & HSN</th><th>Qty</th><th>Rate</th><th>GST</th><th style="text-align:right;">Total</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="totals">
+        <div><span>Taxable Value</span><strong>${fmtCurrency(b.taxableAmount ?? b.subtotal)}</strong></div>
+        ${Number(b.discountAmount || 0) > 0 ? `<div><span>Discount</span><strong>-${fmtCurrency(b.discountAmount)}</strong></div>` : ''}
+        ${b.taxMode !== 'Without GST' ? (
+          isIGST
+            ? `<div><span>IGST</span><strong>${fmtCurrency(b.igstAmount ?? b.gstAmount)}</strong></div>`
+            : `<div><span>CGST</span><strong>${fmtCurrency(b.cgstAmount ?? (b.gstAmount / 2))}</strong></div>
+               <div><span>SGST</span><strong>${fmtCurrency(b.sgstAmount ?? (b.gstAmount / 2))}</strong></div>`
+        ) : ''}
+        <div class="grand"><span>Grand Total</span><strong>${fmtCurrency(b.total)}</strong></div>
+        <div><span>Paid Amount</span><strong>${fmtCurrency(b.paid)}</strong></div>
+        <div><span>Balance Due</span><strong>${fmtCurrency(Math.max(0, Number(b.total) - Number(b.paid)))}</strong></div>
+      </div>
+      <div class="foot">${escapeHtml(b.notes || 'Thank you for your business!')}</div>
+      </body></html>`;
+  }
+
+  function printInvoice(id) {
+    const b = getStore().bills.find(x => x.id === id);
+    if (!b) return;
+    const html = generateInvoiceHTML(b).replace('</body>', '<script>window.onload=()=>window.print()<\/script></body>');
+    const w = window.open('', '_blank');
+    if (!w) return showToast('Please allow pop-ups to print or save as PDF.');
+    w.document.write(html);
+    w.document.close();
+  }
+
+  function shareInvoiceWhatsApp(id) {
+    const st = getStore();
+    const b = st.bills.find(x => x.id === id);
+    if (!b) return;
+    const cust = st.customers.find(c => c.id === b.customerId);
+    const itemsText = (b.items || []).map(i => `• ${i.name} x ${i.qty} = ${fmtCurrency(Number(i.price) * Number(i.qty))}`).join('\n');
+    const msg = `*${st.name} - Tax Invoice*\nInvoice: *${b.invoiceNo}*\nDate: ${b.date}\nCustomer: ${b.customerName}\n\n${itemsText}\n\n*Grand Total: ${fmtCurrency(b.total)}*\nPaid: ${fmtCurrency(b.paid)}\nBalance Due: ${fmtCurrency(Math.max(0, b.total - b.paid))}\n\nThank you!`;
+    const phone = (cust?.phone || '').replace(/\D/g, '');
+    const url = phone.length >= 10
+      ? `https://wa.me/${phone.length === 10 ? '91' + phone : phone}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(url, '_blank');
+  }
+
+  // =========================================================================
+  // 6. SALES LIST & SALES RETURN MANAGEMENT
+  // =========================================================================
+  let salesSearch = '';
+
+  function renderSalesList(el) {
+    const store = getStore();
+    const list = store.bills.slice().reverse().filter(b =>
+      !salesSearch ||
+      b.invoiceNo.toLowerCase().includes(salesSearch.toLowerCase()) ||
+      b.customerName.toLowerCase().includes(salesSearch.toLowerCase())
+    );
+
+    el.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Sales Invoices</h1>
+          <div class="page-subtitle">${store.bills.length} total invoice(s)</div>
+        </div>
+        <button class="btn btn-primary" onclick="navigate('create-bill')">+ Create Bill</button>
+      </div>
+
+      <div class="search-box">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input class="input" placeholder="Search by invoice number or customer..." value="${escapeHtml(salesSearch)}" oninput="salesSearch=this.value;renderSalesList(document.getElementById('main-content'))">
+      </div>
+
+      ${list.length === 0
+        ? `<div class="empty-state"><div class="empty-title">No invoices found</div><div class="empty-desc">Create your first sales bill to see it here.</div></div>`
+        : list.map(b => {
+            const retAmt = store.saleReturns.filter(r => r.billId === b.id).reduce((s, r) => s + Number(r.total || 0), 0);
+            const due = Math.max(0, Number(b.total) - Number(b.paid) - retAmt);
+            return `
+              <div class="card" style="padding:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                  <div>
+                    <div style="font-weight:800;font-size:15px;">${escapeHtml(b.invoiceNo)} • ${escapeHtml(b.customerName)}</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                      ${b.date} ${b.time || ''} • ${(b.items || []).length} item(s) • ${b.supplyType || 'Intra-State'}
+                    </div>
+                    ${retAmt > 0 ? `<span class="badge badge-warning" style="margin-top:4px;">Returned: ${fmtCurrency(retAmt)}</span>` : ''}
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="font-weight:800;font-size:16px;">${fmtCurrency(b.total)}</div>
+                    <span class="badge ${due > 0.01 ? 'badge-danger' : 'badge-success'}">
+                      ${due > 0.01 ? 'Due: ' + fmtCurrency(due) : 'Paid'}
+                    </span>
+                  </div>
+                </div>
+                <div class="item-actions" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+                  <button class="btn btn-outline btn-sm" onclick="editBill('${b.id}')">✎ Edit</button>
+                  <button class="btn btn-outline btn-sm" onclick="printInvoice('${b.id}')">🖨 Print / PDF</button>
+                  <button class="btn btn-outline btn-sm" onclick="shareInvoiceWhatsApp('${b.id}')">💬 WhatsApp</button>
+                  <button class="btn btn-outline btn-sm" onclick="openSaleReturnModal('${b.id}')">↺ Return</button>
+                  <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="deleteBill('${b.id}')">Delete</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+      }
+    `;
+  }
+
+  function renderSaleReturns(el) {
+    const st = getStore();
+    el.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Sale Returns</h1>
+          <div class="page-subtitle">${st.saleReturns.length} return record(s)</div>
+        </div>
+        <button class="btn btn-primary" onclick="openSaleReturnModal()">+ Record Sale Return</button>
+      </div>
+
+      ${st.saleReturns.length === 0
+        ? `<div class="empty-state"><div class="empty-title">No sale returns recorded</div><div class="empty-desc">Select an existing invoice to return products partially or completely.</div></div>`
+        : st.saleReturns.slice().reverse().map(r => `
+            <div class="list-item">
+              <div>
+                <div style="font-weight:800;">${escapeHtml(r.returnNo)} <span class="badge badge-info">Ref: ${escapeHtml(r.invoiceNo)}</span></div>
+                <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(r.customerName)} • ${escapeHtml(r.date)}</div>
+                <div style="font-size:12px;margin-top:4px;">${(r.items || []).map(i => `${escapeHtml(i.name)} × ${i.qty}`).join(', ')}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-weight:800;color:var(--danger);">${fmtCurrency(r.total)}</div>
+                <div style="font-size:11px;color:var(--text-muted);">GST: ${fmtCurrency(r.gstAmount || 0)}</div>
+              </div>
+            </div>
+          `).join('')
+      }
+    `;
+  }
+
+  function openSaleReturnModal(preselectBillId = '') {
+    const st = getStore();
+    if (!st.bills.length) return showToast('No sales invoices available to return.');
+    openModal(`
+      <div class="modal-title">Record Sales Return</div>
+      <div class="field">
+        <label>Select Original Invoice *</label>
+        <select class="select" id="sr-bill" onchange="renderSaleReturnItems()">
+          <option value="">-- Choose Invoice --</option>
+          ${st.bills.slice().reverse().map(b => `
+            <option value="${b.id}" ${b.id === preselectBillId ? 'selected' : ''}>
+              ${escapeHtml(b.invoiceNo)} — ${escapeHtml(b.customerName)} (${fmtCurrency(b.total)})
+            </option>
+          `).join('')}
+        </select>
+      </div>
+      <div id="sr-items"></div>
+      <div class="field">
+        <label>Refund Mode / Account</label>
+        <select class="select" id="sr-account">
+          <option value="">Adjust Customer Due / Credit Note (No Cash Out)</option>
+          ${st.accounts.map(a => `<option value="${a.id}">Refund from ${escapeHtml(a.name)} (${fmtCurrency(a.balance)})</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Return Reason</label>
+        <input class="input" id="sr-reason" placeholder="Defective, wrong item, customer return...">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveSaleReturn()">Confirm Return & Restore Stock</button>
+      </div>
+    `);
+    if (preselectBillId) renderSaleReturnItems();
+  }
+
+  function renderSaleReturnItems() {
+    const st = getStore();
+    const billId = document.getElementById('sr-bill').value;
+    const bill = st.bills.find(b => b.id === billId);
+    const box = document.getElementById('sr-items');
+    if (!bill) { box.innerHTML = ''; return; }
+
+    const alreadyReturned = {};
+    st.saleReturns.filter(r => r.billId === bill.id).forEach(r => {
+      (r.items || []).forEach(i => {
+        alreadyReturned[i.productId] = (alreadyReturned[i.productId] || 0) + Number(i.qty || 0);
+      });
+    });
+
+    box.innerHTML = `
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--primary);">Enter Return Quantities:</div>
+      ${(bill.items || []).map((i, idx) => {
+        const remaining = Math.max(0, Number(i.qty || 0) - (alreadyReturned[i.productId] || 0));
+        return `
+          <div class="field" style="background:var(--surface-alt);padding:10px;border-radius:10px;border:1px solid var(--border);">
+            <label>${escapeHtml(i.name)} (Purchased: ${i.qty}, Returnable: ${remaining} ${escapeHtml(i.unit || 'PCS')})</label>
+            <input class="input sr-qty" data-index="${idx}" type="number" min="0" max="${remaining}" step="0.001" value="0" ${remaining <= 0 ? 'disabled' : ''}>
+          </div>
+        `;
+      }).join('')}
+    `;
+  }
+
+  function saveSaleReturn() {
+    const st = getStore();
+    const bill = st.bills.find(b => b.id === document.getElementById('sr-bill').value);
+    if (!bill) return showToast('Please select an invoice.');
+
+    const returned = [];
+    document.querySelectorAll('.sr-qty').forEach(el => {
+      const item = bill.items[Number(el.dataset.index)];
+      const qty = Number(el.value || 0);
+      if (qty > 0) returned.push({ ...item, qty });
+    });
+    if (!returned.length) return showToast('Enter a valid return quantity for at least one item.');
+
+    const already = {};
+    st.saleReturns.filter(r => r.billId === bill.id).forEach(r => {
+      (r.items || []).forEach(i => { already[i.productId] = (already[i.productId] || 0) + Number(i.qty || 0); });
+    });
+    for (const i of returned) {
+      const sold = (bill.items || []).filter(x => x.productId === i.productId).reduce((a, x) => a + Number(x.qty || 0), 0);
+      if (i.qty + Number(already[i.productId] || 0) > sold + 1e-9) {
+        return showToast(`Return quantity exceeds remaining returnable quantity for ${i.name}.`);
+      }
+    }
+
+    const preBillDiscount = (bill.items || []).reduce((a, i) => a + Number(i.price || 0) * Number(i.qty || 0) * (1 - Number(i.discount || 0) / 100), 0);
+    const billDiscount = (Number(bill.discountPct || 0) / 100) * preBillDiscount;
+    let returnGstAmount = 0;
+
+    const total = returned.reduce((sum, i) => {
+      const gross = Number(i.price || 0) * i.qty;
+      const afterItemDisc = gross * (1 - Number(i.discount || 0) / 100);
+      const allocBillDisc = preBillDiscount > 0 ? billDiscount * (afterItemDisc / preBillDiscount) : 0;
+      const base = Math.max(0, afterItemDisc - allocBillDisc);
+      const rate = bill.taxMode === 'Without GST' ? 0 : Number(i.gstRate ?? 18);
+
+      if (bill.taxMode === 'Reverse GST') {
+        const tax = rate > 0 ? base - base / (1 + rate / 100) : 0;
+        returnGstAmount += tax;
+        return sum + base;
+      } else {
+        const tax = base * (rate / 100);
+        returnGstAmount += tax;
+        return sum + base + tax;
+      }
+    }, 0);
+
+    const returnNo = `SR-${String(st.saleReturns.length + 1).padStart(5, '0')}`;
+    const refundAccountId = document.getElementById('sr-account').value;
+    const refundAccount = refundAccountId ? st.accounts.find(a => a.id === refundAccountId) : null;
+
+    if (refundAccount) {
+      refundAccount.balance = Number((Number(refundAccount.balance || 0) - total).toFixed(2));
+    }
+
+    returned.forEach(i => {
+      const p = st.products.find(x => x.id === i.productId);
+      if (p) {
+        p.stock = Number((Number(p.stock || 0) + i.qty).toFixed(3));
+        logStockMovement(st, {
+          productId: p.id, productName: p.name, type: 'Sale Return',
+          qty: Number(i.qty), ref: returnNo, note: `From ${bill.invoiceNo}`
+        });
+      }
+    });
+
+    const rec = {
+      id: 'sr_' + Date.now(),
+      returnNo,
+      billId: bill.id,
+      invoiceNo: bill.invoiceNo,
+      customerId: bill.customerId || '',
+      customerName: bill.customerName,
+      items: returned,
+      total: Number(total.toFixed(2)),
+      gstAmount: Number(returnGstAmount.toFixed(2)),
+      refundAccountId,
+      date: todayISO(),
+      reason: document.getElementById('sr-reason').value.trim()
+    };
+
+    st.saleReturns.push(rec);
+    st.transactions.unshift({
+      id: 'tx_' + Date.now(), date: rec.date, type: 'Sale Return',
+      accountName: refundAccount ? refundAccount.name : 'Credit Adjustment',
+      amount: rec.total, ref: returnNo
+    });
+    if (bill.customerId) recalculateCustomerBalance(st, bill.customerId);
+
+    saveState();
+    closeModal();
+    renderSaleReturns(document.getElementById('main-content'));
+    showToast(`Sale Return ${returnNo} saved & stock restored!`);
+  }
+
+  // =========================================================================
+  // 7. PRODUCT CATALOG & INVENTORY MANAGEMENT
+  // =========================================================================
+  let productSearchQuery = '';
+  let productCategoryFilter = 'All';
+
+  function renderProducts(el) {
+    const store = getStore();
+    const filtered = store.products.filter(p => {
+      const matchSearch = !productSearchQuery ||
+        p.name.toLowerCase().includes(productSearchQuery.toLowerCase()) ||
+        (p.sku && p.sku.toLowerCase().includes(productSearchQuery.toLowerCase())) ||
+        (p.barcode && p.barcode.toLowerCase().includes(productSearchQuery.toLowerCase()));
+      const matchCat = productCategoryFilter === 'All' || p.category === productCategoryFilter;
+      return matchSearch && matchCat;
+    });
+
+    el.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Product Catalog</h1>
+          <div class="page-subtitle">${store.products.length} product(s) • Fixed product-level GST enabled</div>
+        </div>
+        <div class="item-actions">
+          <button class="btn btn-outline" onclick="openBulkImportModal()">↑ Bulk Import</button>
+          <button class="btn btn-primary" onclick="openProductModal()">+ Add Product</button>
+        </div>
+      </div>
+
+      <div class="pill-row">
+        ${['All', ...store.categories].map(cat => `
+          <button class="pill ${productCategoryFilter === cat ? 'active' : ''}" onclick="productCategoryFilter='${escapeHtml(cat)}';renderProducts(document.getElementById('main-content'))">${escapeHtml(cat)}</button>
+        `).join('')}
+      </div>
+
+      <div class="search-box">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input class="input" placeholder="Search by product name, SKU, or barcode..." value="${escapeHtml(productSearchQuery)}" oninput="productSearchQuery=this.value;renderProducts(document.getElementById('main-content'))">
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>SKU / Barcode</th>
+              <th>Category</th>
+              <th>Purchase</th>
+              <th>Selling</th>
+              <th>Fixed GST</th>
+              <th>Stock</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.length === 0
+              ? `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);">No matching products found.</td></tr>`
+              : filtered.map(p => {
+                  const isLow = Number(p.stock) <= Number(p.lowStock || 5);
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(p.name)}</strong><br><small style="color:var(--text-muted);">${p.hsn ? 'HSN: ' + escapeHtml(p.hsn) : ''}</small></td>
+                      <td>${escapeHtml(p.sku || '—')}<br><small style="font-family:monospace;color:var(--text-muted);">${escapeHtml(p.barcode || '')}</small></td>
+                      <td>${escapeHtml(p.category || 'General')}</td>
+                      <td>${fmtCurrency(p.purchasePrice)}</td>
+                      <td><strong>${fmtCurrency(p.sellingPrice)}</strong></td>
+                      <td><span class="badge badge-info">${Number(p.gstRate ?? 18)}%</span></td>
+                      <td><span class="badge ${isLow ? 'badge-danger' : 'badge-success'}">${p.stock} ${escapeHtml(p.unit || 'PCS')}</span></td>
+                      <td>
+                        <div class="item-actions">
+                          <button class="btn btn-outline btn-sm" onclick="openProductModal('${p.id}')">Edit</button>
+                          <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="deleteProduct('${p.id}')">Delete</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function openProductModal(prodId = null) {
+    const store = getStore();
+    const p = prodId ? store.products.find(x => x.id === prodId) : {
+      name: '', sku: '', hsn: '', category: store.categories[0] || 'General',
+      unit: store.units[0] || 'PCS', purchasePrice: '', sellingPrice: '',
+      gstRate: 18, stock: 0, lowStock: 5, active: true, barcode: ''
+    };
+
+    openModal(`
+      <div class="modal-title">${prodId ? 'Edit Product' : 'Add New Product'}</div>
+      <div class="field"><label>Product Name *</label><input class="input" id="pm-name" placeholder="e.g. LED Panel 18W" value="${escapeHtml(p.name)}"></div>
+      <div class="grid-2">
+        <div class="field"><label>SKU Code</label><input class="input" id="pm-sku" placeholder="Unique SKU" value="${escapeHtml(p.sku || '')}"></div>
+        <div class="field"><label>Barcode (EAN/UPC)</label><input class="input" id="pm-barcode" placeholder="Leave blank to auto-generate" value="${escapeHtml(p.barcode || '')}"></div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Category</label>
+          <select class="select" id="pm-cat">
+            ${store.categories.map(c => `<option value="${escapeHtml(c)}" ${p.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>Unit</label>
+          <select class="select" id="pm-unit">
+            ${store.units.map(u => `<option value="${escapeHtml(u)}" ${p.unit === u ? 'selected' : ''}>${escapeHtml(u)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>HSN/SAC</label><input class="input" id="pm-hsn" value="${escapeHtml(p.hsn || '')}"></div>
+      </div>
+      <div class="grid-3">
+        <div class="field"><label>Purchase Price (₹)</label><input class="input" type="number" step="0.01" min="0" id="pm-cost" value="${p.purchasePrice}"></div>
+        <div class="field"><label>Selling Price (₹) *</label><input class="input" type="number" step="0.01" min="0" id="pm-price" value="${p.sellingPrice}"></div>
+        <div class="field">
+          <label>Fixed GST Rate % *</label>
+          <select class="select" id="pm-gst">
+            ${[0, 3, 5, 12, 18, 28].map(r => `<option value="${r}" ${Number(p.gstRate ?? 18) === r ? 'selected' : ''}>${r}% GST</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Current Stock Qty</label><input class="input" type="number" step="0.001" id="pm-stock" value="${p.stock}"></div>
+        <div class="field"><label>Low-Stock Alert Threshold</label><input class="input" type="number" min="0" id="pm-low" value="${p.lowStock}"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveProduct('${prodId || ''}')">Save Product</button>
+      </div>
+    `);
+  }
+
+  function saveProduct(prodId) {
+    const store = getStore();
+    const name = document.getElementById('pm-name').value.trim();
+    const sku = document.getElementById('pm-sku').value.trim();
+    if (!name) return showToast('Product name is required.');
+
+    const dup = store.products.find(x =>
+      x.id !== prodId && (x.name.toLowerCase() === name.toLowerCase() || (sku && x.sku && x.sku.toLowerCase() === sku.toLowerCase()))
+    );
+    if (dup) return showToast(`Duplicate product or SKU already exists: "${dup.name}"`);
+
+    const rawBarcode = document.getElementById('pm-barcode').value.trim();
+    const newStock = Number(document.getElementById('pm-stock').value || 0);
+    const oldProd = prodId ? store.products.find(x => x.id === prodId) : null;
+
+    const data = {
+      id: prodId || 'prod_' + Date.now(),
+      name,
+      sku,
+      hsn: document.getElementById('pm-hsn').value.trim(),
+      category: document.getElementById('pm-cat').value,
+      unit: document.getElementById('pm-unit').value,
+      purchasePrice: Math.max(0, Number(document.getElementById('pm-cost').value || 0)),
+      sellingPrice: Math.max(0, Number(document.getElementById('pm-price').value || 0)),
+      gstRate: Number(document.getElementById('pm-gst').value || 0),
+      stock: newStock,
+      lowStock: Math.max(0, Number(document.getElementById('pm-low').value || 5)),
+      active: true,
+      barcode: rawBarcode || ('890' + Math.floor(100000000 + Math.random() * 900000000))
+    };
+
+    if (oldProd) {
+      const diff = Number((newStock - Number(oldProd.stock || 0)).toFixed(3));
+      if (diff !== 0) {
+        logStockMovement(store, {
+          productId: data.id, productName: data.name, type: 'Manual Edit',
+          qty: diff, ref: 'Catalog Edit'
+        });
+      }
+      const idx = store.products.findIndex(x => x.id === prodId);
+      store.products[idx] = data;
+    } else {
+      store.products.unshift(data);
+      if (newStock !== 0) {
+        logStockMovement(store, {
+          productId: data.id, productName: data.name, type: 'Opening Stock',
+          qty: newStock, ref: 'Initial'
+        });
+      }
+    }
+
+    saveState();
+    closeModal();
+    renderProducts(document.getElementById('main-content'));
+    showToast(prodId ? 'Product updated' : 'Product added');
+  }
+
+  function deleteProduct(prodId) {
+    const store = getStore();
+    const prod = store.products.find(x => x.id === prodId);
+    if (!prod) return;
+    if (!confirm(`Delete product "${prod.name}"?`)) return;
+    store.products = store.products.filter(x => x.id !== prodId);
+    saveState();
+    renderProducts(document.getElementById('main-content'));
+    showToast('Product deleted');
+  }
+
+  function openBulkImportModal() {
+    openModal(`
+      <div class="modal-title">Bulk Import Products (CSV)</div>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">Format: <code>Name, SKU, PurchasePrice, SellingPrice, GSTRate, Stock</code></p>
+      <textarea class="textarea" id="bulk-csv-text" rows="5" placeholder="LED Bulb 9W, LED09, 45, 65, 18, 100&#10;Copper Wire 1mm, CW01, 420, 510, 18, 25"></textarea>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="processBulkImport()">Import</button>
+      </div>
+    `);
+  }
+
+  function processBulkImport() {
+    const lines = document.getElementById('bulk-csv-text').value.split('\n').map(l => l.trim()).filter(Boolean);
+    const store = getStore();
+    let count = 0;
+    lines.forEach(line => {
+      const [name, sku, cost, price, gst, stock] = line.split(',').map(s => s.trim());
+      if (name && !store.products.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+        const id = 'prod_' + Date.now() + '_' + count;
+        const stQty = Number(stock || 0);
+        store.products.unshift({
+          id, name, sku: sku || '', hsn: '', category: 'General', unit: 'PCS',
+          purchasePrice: Number(cost || 0), sellingPrice: Number(price || 0),
+          gstRate: Number(gst ?? 18), stock: stQty, lowStock: 5, active: true,
+          barcode: '890' + Math.floor(100000000 + Math.random() * 900000000)
+        });
+        if (stQty > 0) logStockMovement(store, { productId: id, productName: name, type: 'Bulk Import', qty: stQty, ref: 'CSV' });
+        count++;
+      }
+    });
+    saveState();
+    closeModal();
+    renderProducts(document.getElementById('main-content'));
+    showToast(`Imported ${count} new product(s)`);
+  }
+
+  function renderInventory(el) {
+    const store = getStore();
+    const totalStockValue = store.products.reduce((s, p) => s + Math.max(0, Number(p.stock || 0)) * Number(p.purchasePrice || 0), 0);
+    const lowStock = store.products.filter(p => Number(p.stock || 0) <= Number(p.lowStock || 5));
+
+    el.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Inventory & Stock Ledger</h1>
+          <div class="page-subtitle">Real-time stock levels & complete movement history</div>
+        </div>
+        <button class="btn btn-primary" onclick="openStockAdjustModal()">± Manual Stock Adjustment</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Stock Valuation (Cost)</div>
+          <div class="kpi-val text-blue">${fmtCurrency(totalStockValue)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total SKUs</div>
+          <div class="kpi-val">${store.products.length}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Low / Out of Stock</div>
+          <div class="kpi-val ${lowStock.length ? 'text-red' : 'text-green'}">${lowStock.length}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Current Stock Status</div>
+        <div class="table-wrap" style="margin-bottom:0;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Product</th><th>SKU</th><th>Current Stock</th><th>Min Alert</th><th>Unit Cost</th><th>Stock Value</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              ${store.products.map(p => {
+                const isLow = Number(p.stock) <= Number(p.lowStock || 5);
+                return `
+                  <tr>
+                    <td><strong>${escapeHtml(p.name)}</strong></td>
+                    <td>${escapeHtml(p.sku || '—')}</td>
+                    <td><span class="badge ${isLow ? 'badge-danger' : 'badge-success'}">${p.stock} ${escapeHtml(p.unit || 'PCS')}</span></td>
+                    <td>${p.lowStock || 5}</td>
+                    <td>${fmtCurrency(p.purchasePrice)}</td>
+                    <td><strong>${fmtCurrency(Math.max(0, Number(p.stock)) * Number(p.purchasePrice || 0))}</strong></td>
+                    <td><button class="btn btn-outline btn-sm" onclick="openStockAdjustModal('${p.id}')">Adjust</button></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Stock Movement History (${store.stockMovements.length})</div>
+        <div class="table-wrap" style="margin-bottom:0;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Date & Time</th><th>Product</th><th>Type</th><th>Qty Change</th><th>Reference / Note</th></tr>
+            </thead>
+            <tbody>
+              ${store.stockMovements.length === 0
+                ? `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">No stock movements logged yet.</td></tr>`
+                : store.stockMovements.slice(0, 50).map(m => `
+                    <tr>
+                      <td>${escapeHtml(m.date)} ${escapeHtml(m.time || '')}</td>
+                      <td><strong>${escapeHtml(m.productName)}</strong></td>
+                      <td><span class="badge ${m.qty >= 0 ? 'badge-success' : 'badge-warning'}">${escapeHtml(m.type)}</span></td>
+                      <td style="font-weight:700;color:${m.qty >= 0 ? 'var(--success)' : 'var(--danger)'};">${m.qty >= 0 ? '+' : ''}${m.qty}</td>
+                      <td>${escapeHtml(m.ref)} ${m.note ? '• ' + escapeHtml(m.note) : ''}</td>
+                    </tr>
+                  `).join('')
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function openStockAdjustModal(preProdId = '') {
+    const store = getStore();
+    if (!store.products.length) return showToast('Add products first.');
+    openModal(`
+      <div class="modal-title">Manual Stock Adjustment</div>
+      <div class="field">
+        <label>Select Product *</label>
+        <select class="select" id="adj-prod">
+          ${store.products.map(p => `<option value="${p.id}" ${p.id === preProdId ? 'selected' : ''}>${escapeHtml(p.name)} (Current: ${p.stock} ${escapeHtml(p.unit || 'PCS')})</option>`).join('')}
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Adjustment Type</label>
+          <select class="select" id="adj-type">
+            <option value="add">Stock-In (+ Add)</option>
+            <option value="sub">Stock-Out (- Deduct / Damage)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Quantity *</label>
+          <input class="input" type="number" min="0.001" step="0.001" id="adj-qty" value="1">
+        </div>
+      </div>
+      <div class="field"><label>Reason / Note</label><input class="input" id="adj-note" placeholder="e.g. Physical count correction / Damaged in transit"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveStockAdjustment()">Apply Adjustment</button>
+      </div>
+    `);
+  }
+
+  function saveStockAdjustment() {
+    const store = getStore();
+    const prod = store.products.find(p => p.id === document.getElementById('adj-prod').value);
+    const type = document.getElementById('adj-type').value;
+    const qty = Number(document.getElementById('adj-qty').value || 0);
+    const note = document.getElementById('adj-note').value.trim();
+    if (!prod || qty <= 0) return showToast('Enter a valid quantity.');
+
+    if (type === 'sub' && qty > Number(prod.stock || 0)) {
+      return showToast(`Cannot deduct ${qty}. Current stock is only ${prod.stock}.`);
+    }
+
+    const delta = type === 'add' ? qty : -qty;
+    prod.stock = Number((Number(prod.stock || 0) + delta).toFixed(3));
+    logStockMovement(store, {
+      productId: prod.id,
+      productName: prod.name,
+      type: type === 'add' ? 'Stock-In Adjustment' : 'Stock-Out Adjustment',
+      qty: delta,
+      ref: 'Manual',
+      note
+    });
+    saveState();
+    closeModal();
+    renderInventory(document.getElementById('main-content'));
+    showToast('Stock adjusted & logged');
+  }
+
+  // =========================================================================
+  // 8. PURCHASE MANAGEMENT & PURCHASE RETURNS
+  // =========================================================================
+  function renderPurchases(el) {
+    const store = getStore();
+    el.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Purchase Bills</h1>
+          <div class="page-subtitle">${store.purchases.length} supplier purchase(s)</div>
+        </div>
+        <button class="btn btn-primary" onclick="openPurchaseModal()">+ Record Purchase</button>
+      </div>
+
+      ${store.purchases.length === 0
+        ? `<div class="empty-state"><div class="empty-title">No supplier purchases recorded</div><div class="empty-desc">Record incoming stock purchases with GST and supplier tracking.</div></div>`
+        : store.purchases.slice().reverse().map(p => {
+            const due = Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
+            return `
+              <div class="card" style="padding:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                  <div>
+                    <div style="font-weight:800;">${escapeHtml(p.purchaseNo || 'PUR')} • ${escapeHtml(p.supplier)}</div>
+                    <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(p.date)} • ${escapeHtml(p.productName)} (Qty: ${p.qty} @ ${fmtCurrency(p.unitCost || (p.total / Math.max(1, p.qty)))})</div>
+                    <div style="font-size:11px;color:var(--text-muted);">GST: ${fmtCurrency(p.gstAmount || 0)} (${p.gstRate || 0}%)</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="font-weight:800;font-size:15px;">${fmtCurrency(p.total)}</div>
+                    <span class="badge ${due > 0.01 ? 'badge-danger' : 'badge-success'}">${due > 0.01 ? 'Payable: ' + fmtCurrency(due) : 'Paid'}</span>
+                  </div>
+                </div>
+                <div class="item-actions" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+                  <button class="btn btn-outline btn-sm" onclick="openPurchaseModal('${p.id}')">✎ Edit</button>
+                  <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="deletePurchase('${p.id}')">Delete</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+      }
+    `;
+  }
+
+  function openPurchaseModal(purId = null) {
+    const store = getStore();
+    if (!store.products.length) return showToast('Please add at least one product before recording a purchase.');
+    const existing = purId ? store.purchases.find(x => x.id === purId) : null;
+    const p = existing || {
+      supplierId: store.suppliers[0]?.id || '',
+      supplier: store.suppliers[0]?.name || '',
+      productId: store.products[0].id,
+      qty: 10,
+      unitCost: store.products[0].purchasePrice || 0,
+      gstRate: store.products[0].gstRate ?? 18,
+      paid: 0,
+      paymentAccountId: '',
+      date: todayISO()
+    };
+
+    openModal(`
+      <div class="modal-title">${existing ? 'Edit Purchase Bill' : 'Record Supplier Purchase'}</div>
+      <div class="field">
+        <label>Select Saved Supplier (or type new below)</label>
+        <select class="select" id="pur-sup-select" onchange="const s=getStore().suppliers.find(x=>x.id===this.value);if(s)document.getElementById('pur-sup-name').value=s.name;">
+          <option value="">-- Custom / Unlisted Supplier --</option>
+          ${store.suppliers.map(s => `<option value="${s.id}" ${p.supplierId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Supplier Name *</label><input class="input" id="pur-sup-name" value="${escapeHtml(p.supplier)}" placeholder="e.g. Apex Electrical Distributors"></div>
+      <div class="field">
+        <label>Product *</label>
+        <select class="select" id="pur-prod" onchange="const pr=getStore().products.find(x=>x.id===this.value);if(pr){document.getElementById('pur-cost').value=pr.purchasePrice;document.getElementById('pur-gst').value=pr.gstRate??18;calcPurchasePreview();}">
+          ${store.products.map(pr => `<option value="${pr.id}" ${p.productId === pr.id ? 'selected' : ''}>${escapeHtml(pr.name)} (Stock: ${pr.stock})</option>`).join('')}
+        </select>
+      </div>
+      <div class="grid-3">
+        <div class="field"><label>Quantity *</label><input class="input" type="number" min="0.001" step="0.001" id="pur-qty" value="${p.qty}" oninput="calcPurchasePreview()"></div>
+        <div class="field"><label>Unit Cost (₹)</label><input class="input" type="number" min="0" step="0.01" id="pur-cost" value="${p.unitCost}" oninput="calcPurchasePreview()"></div>
+        <div class="field">
+          <label>GST %</label>
+          <select class="select" id="pur-gst" onchange="calcPurchasePreview()">
+            ${[0, 5, 12, 18, 28].map(r => `<option value="${r}" ${Number(p.gstRate ?? 18) === r ? 'selected' : ''}>${r}%</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div id="pur-preview" style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:10px;"></div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Paid From Account</label>
+          <select class="select" id="pur-acc">
+            <option value="">Credit Purchase (Payable)</option>
+            ${store.accounts.map(a => `<option value="${a.id}" ${p.paymentAccountId === a.id ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>Amount Paid Now (₹)</label><input class="input" type="number" min="0" step="0.01" id="pur-paid" value="${p.paid || 0}"></div>
+      </div>
+      <div class="field"><label>Purchase Date</label><input class="input" type="date" id="pur-date" value="${p.date}"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="savePurchase('${purId || ''}')">Save Purchase</button>
+      </div>
+    `);
+    calcPurchasePreview();
+  }
+
+  function calcPurchasePreview() {
+    const qty = Number(document.getElementById('pur-qty')?.value || 0);
+    const cost = Number(document.getElementById('pur-cost')?.value || 0);
+    const gst = Number(document.getElementById('pur-gst')?.value || 0);
+    const sub = qty * cost;
+    const tax = sub * (gst / 100);
+    const el = document.getElementById('pur-preview');
+    if (el) el.textContent = `Subtotal: ${fmtCurrency(sub)} + GST: ${fmtCurrency(tax)} = Total: ${fmtCurrency(sub + tax)}`;
+  }
+
+  function savePurchase(purId = '') {
+    const store = getStore();
+    const existing = purId ? store.purchases.find(x => x.id === purId) : null;
+    const prodId = document.getElementById('pur-prod').value;
+    const prod = store.products.find(p => p.id === prodId);
+    const qty = Number(document.getElementById('pur-qty').value || 0);
+    const unitCost = Number(document.getElementById('pur-cost').value || 0);
+    const gstRate = Number(document.getElementById('pur-gst').value || 0);
+    const supplierId = document.getElementById('pur-sup-select').value;
+    const supplierName = document.getElementById('pur-sup-name').value.trim() || 'Supplier';
+    const paymentAccountId = document.getElementById('pur-acc').value;
+    const paid = paymentAccountId ? Math.max(0, Number(document.getElementById('pur-paid').value || 0)) : 0;
+    const date = document.getElementById('pur-date').value || todayISO();
+
+    if (!prod || qty <= 0 || unitCost < 0) return showToast('Enter valid product, quantity, and cost.');
+
+    const subtotal = Number((qty * unitCost).toFixed(2));
+    const gstAmount = Number((subtotal * (gstRate / 100)).toFixed(2));
+    const total = Number((subtotal + gstAmount).toFixed(2));
+    if (paid > total + 0.01) return showToast('Paid amount cannot exceed purchase total.');
+
+    if (existing) {
+      const oldProd = store.products.find(p => p.id === existing.productId);
+      if (oldProd) {
+        if (Number(oldProd.stock || 0) - Number(existing.qty || 0) + (oldProd.id === prod.id ? qty : 0) < 0) {
+          return showToast('Cannot reduce purchase quantity below already sold stock.');
+        }
+        oldProd.stock = Number((Number(oldProd.stock || 0) - Number(existing.qty || 0)).toFixed(3));
+      }
+      if (Number(existing.paid || 0) > 0 && existing.paymentAccountId) {
+        const oldAcc = store.accounts.find(a => a.id === existing.paymentAccountId);
+        if (oldAcc) oldAcc.balance = Number((Number(oldAcc.balance || 0) + Number(existing.paid)).toFixed(2));
+      }
+      store.transactions = store.transactions.filter(tx => !(tx.ref === existing.purchaseNo && tx.type === 'Purchase Payment'));
+    }
+
+    const purchaseNo = existing ? existing.purchaseNo : `PUR-${String(store.purchases.length + 1).padStart(5, '0')}`;
+    prod.stock = Number((Number(prod.stock || 0) + qty).toFixed(3));
+    if (unitCost > 0) prod.purchasePrice = unitCost;
+
+    logStockMovement(store, {
+      productId: prod.id, productName: prod.name, type: existing ? 'Purchase (Edited)' : 'Purchase',
+      qty, ref: purchaseNo, note: supplierName
+    });
+
+    const acc = store.accounts.find(a => a.id === paymentAccountId);
+    if (paid > 0 && acc) {
+      acc.balance = Number((Number(acc.balance || 0) - paid).toFixed(2));
+      store.transactions.unshift({
+        id: 'tx_' + Date.now(), date, type: 'Purchase Payment',
+        accountName: acc.name, amount: -paid, ref: purchaseNo
+      });
+    }
+
+    const record = {
+      id: existing ? existing.id : 'pur_' + Date.now(),
+      purchaseNo,
+      supplierId,
+      supplier: supplierName,
+      productId: prod.id,
+      productName: prod.name,
+      qty,
+      returnedQty: existing ? Number(existing.returnedQty || 0) : 0,
+      unitCost,
+      subtotal,
+      gstRate,
+      gstAmount,
+      total,
+      paid,
+      paymentAccountId,
+      date
+    };
+
+    if (existing) {
+      store.purchases[store.purchases.findIndex(x => x.id === existing.id)] = record;
+      if (existing.supplierId) recalculateSupplierBalance(store, existing.supplierId);
+    } else {
+      store.purchases.push(record);
+    }
+    if (supplierId) recalculateSupplierBalance(store, supplierId);
+
+    saveState();
+    closeModal();
+    renderPurchases(document.getElementById('main-content'));
+    showToast(`Purchase ${purchaseNo} saved & inventory updated`);
+  }
+
+  function deletePurchase(id) {
+    const store = getStore();
+    const p = store.purchases.find(x => x.id === id);
+    if (!p) return;
+    const prod = store.products.find(x => x.id === p.productId);
+    if (prod && Number(prod.stock || 0) < Number(p.qty || 0)) {
+      return showToast('Cannot delete purchase: items have already been sold from stock.');
+    }
+    if (!confirm(`Delete purchase ${p.purchaseNo || p.productName}? Stock will be reduced.`)) return;
+
+    if (prod) {
+      prod.stock = Number((Number(prod.stock || 0) - Number(p.qty || 0)).toFixed(3));
+      logStockMovement(store, {
+        productId: prod.id, productName: prod.name, type: 'Purchase Deleted',
+        qty: -Number(p.qty), ref: p.purchaseNo || ''
+      });
+    }
+    if (Number(p.paid || 0) > 0 && p.paymentAccountId) {
+      const acc = store.accounts.find(a => a.id === p.paymentAccountId);
+      if (acc) acc.balance = Number((Number(acc.balance || 0) + Number(p.paid)).toFixed(2));
+    }
+    store.transactions = store.transactions.filter(tx => !(tx.ref === p.purchaseNo && tx.type === 'Purchase Payment'));
+    store.purchases = store.purchases.filter(x => x.id !== id);
+    if (p.supplierId) recalculateSupplierBalance(store, p.supplierId);
+    saveState();
+    renderPurchases(document.getElementById('main-content'));
+    showToast('Purchase deleted & stock adjusted');
+  }
+
+  function renderPurchaseReturns(el) {
+    const st = getStore();
+    el.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Purchase Returns</h1>
+          <div class="page-subtitle">${st.purchaseReturns.length} return(s)</div>
+        </div>
+        <button class="btn btn-primary" onclick="openPurchaseReturnModal()">+ New Purchase Return</button>
+      </div>
+      ${st.purchaseReturns.length === 0
+        ? `<div class="empty-state"><div class="empty-title">No purchase returns yet</div><div class="empty-desc">Record goods returned to suppliers to deduct stock.</div></div>`
+        : st.purchaseReturns.slice().reverse().map(r => `
+            <div class="list-item">
+              <div>
+                <strong>${escapeHtml(r.returnNo)} • ${escapeHtml(r.supplier)}</strong>
+                <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(r.date)} • ${escapeHtml(r.productName)} (Qty: ${r.qty})</div>
+              </div>
+              <strong>${fmtCurrency(r.total)}</strong>
+            </div>
+          `).join('')
+      }
+    `;
+  }
+
+  function openPurchaseReturnModal() {
+    const st = getStore();
+    if (!st.purchases.length) return showToast('Record a purchase before creating a purchase return.');
+    openModal(`
+      <div class="modal-title">New Purchase Return</div>
+      <div class="field">
+        <label>Select Purchase Entry *</label>
+        <select class="select" id="pr-id">
+          ${st.purchases.map(p => `<option value="${p.id}">${escapeHtml(p.purchaseNo || 'PUR')} — ${escapeHtml(p.supplier)} • ${escapeHtml(p.productName)} (Returnable: ${Number(p.qty || 0) - Number(p.returnedQty || 0)})</option>`).join('')}
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Return Quantity *</label><input class="input" id="pr-qty" type="number" min="0.001" step="0.001" value="1"></div>
+        <div class="field"><label>Credit / Refund Amount (₹) *</label><input class="input" id="pr-total" type="number" min="0.01" step="0.01" placeholder="0.00"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="savePurchaseReturn()">Confirm Return</button>
+      </div>
+    `);
+  }
+
+  function savePurchaseReturn() {
+    const st = getStore();
+    const p = st.purchases.find(x => x.id === document.getElementById('pr-id').value);
+    if (!p) return showToast('Select a purchase.');
+    const qty = Number(document.getElementById('pr-qty').value || 0);
+    const available = Number(p.qty || 0) - Number(p.returnedQty || 0);
+    const amount = Number(document.getElementById('pr-total').value || 0);
+    if (qty <= 0 || qty > available || amount <= 0) return showToast('Enter valid return quantity and amount.');
+
+    const prod = st.products.find(x => x.id === p.productId);
+    if (prod && qty > Number(prod.stock || 0)) return showToast('Insufficient current stock to return this quantity.');
+
+    const returnNo = `PR-${String(st.purchaseReturns.length + 1).padStart(5, '0')}`;
+    if (prod) {
+      prod.stock = Number((Number(prod.stock || 0) - qty).toFixed(3));
+      logStockMovement(st, { productId: prod.id, productName: prod.name, type: 'Purchase Return', qty: -qty, ref: returnNo });
+    }
+    p.returnedQty = Number((Number(p.returnedQty || 0) + qty).toFixed(3));
+    st.purchaseReturns.push({
+      id: 'pr_' + Date.now(), returnNo, purchaseId: p.id, supplier: p.supplier,
+      productName: p.productName, qty, total: amount, date: todayISO()
+    });
+    if (p.supplierId) recalculateSupplierBalance(st, p.supplierId);
+    saveState();
+    closeModal();
+    renderPurchaseReturns(document.getElementById('main-content'));
+    showToast('Purchase return saved & stock deducted');
+  }
+
+  // =========================================================================
+  // 9. COMMERCIAL DOCUMENTS (QUOTATIONS, PROFORMA, ORDERS, CHALLANS)
+  // =========================================================================
+  function renderCommercialDocs(el, docType) {
+    const store = getStore();
+    const docs = store.commercialDocs.filter(d => d.docType === docType);
+    const isPurchaseOrder = docType === 'Purchase Order';
+
+    el.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">${docType}s</h1>
+          <div class="page-subtitle">${docs.length} record(s)</div>
+        </div>
+        <button class="btn btn-primary" onclick="openCommercialDocModal('${docType}')">+ New ${docType}</button>
+      </div>
+
+      ${docs.length === 0
+        ? `<div class="empty-state"><div class="empty-title">No ${docType.toLowerCase()}s yet</div><div class="empty-desc">Create a ${docType.toLowerCase()} and convert it into an invoice or purchase in one click.</div></div>`
+        : docs.slice().reverse().map(d => `
+            <div class="card" style="padding:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                  <div style="font-weight:800;">${escapeHtml(d.docNo)} • ${escapeHtml(d.partyName)}</div>
+                  <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(d.date)} • ${escapeHtml(d.productName)} (Qty: ${d.qty})</div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-weight:800;">${fmtCurrency(d.total)}</div>
+                  <span class="badge ${d.converted ? 'badge-success' : 'badge-info'}">${d.converted ? 'Converted' : 'Open'}</span>
+                </div>
+              </div>
+              <div class="item-actions" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);">
+                ${!d.converted ? `<button class="btn btn-primary btn-sm" onclick="convertCommercialDoc('${d.id}')">Convert to ${isPurchaseOrder ? 'Purchase' : 'Sale Bill'}</button>` : ''}
+                <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="getStore().commercialDocs=getStore().commercialDocs.filter(x=>x.id!=='${d.id}');saveState();renderCommercialDocs(document.getElementById('main-content'),'${docType}')">Delete</button>
+              </div>
+            </div>
+          `).join('')
+      }
+    `;
+  }
+
+  function openCommercialDocModal(docType) {
+    const store = getStore();
+    if (!store.products.length) return showToast('Add products first.');
+    const isPO = docType === 'Purchase Order';
+    const parties = isPO ? store.suppliers : store.customers;
+
+    openModal(`
+      <div class="modal-title">Create ${docType}</div>
+      <div class="field">
+        <label>${isPO ? 'Supplier' : 'Customer'}</label>
+        <select class="select" id="cd-party">
+          ${parties.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')}
+          ${!parties.length ? `<option value="">Walk-in Party</option>` : ''}
+        </select>
+      </div>
+      <div class="field">
+        <label>Product *</label>
+        <select class="select" id="cd-prod" onchange="const pr=getStore().products.find(x=>x.id===this.value);if(pr)document.getElementById('cd-rate').value=${isPO ? 'pr.purchasePrice' : 'pr.sellingPrice'}">
+          ${store.products.map(pr => `<option value="${pr.id}">${escapeHtml(pr.name)} (${fmtCurrency(isPO ? pr.purchasePrice : pr.sellingPrice)})</option>`).join('')}
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Quantity *</label><input class="input" type="number" min="0.001" step="0.001" id="cd-qty" value="1"></div>
+        <div class="field"><label>Unit Rate (₹)</label><input class="input" type="number" min="0" step="0.01" id="cd-rate" value="${isPO ? store.products[0].purchasePrice : store.products[0].sellingPrice}"></div>
+      </div>
+      <div class="field"><label>Date</label><input class="input" type="date" id="cd-date" value="${todayISO()}"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveCommercialDoc('${docType}')">Save ${docType}</button>
+      </div>
+    `);
+  }
+
+  function saveCommercialDoc(docType) {
+    const store = getStore();
+    const isPO = docType === 'Purchase Order';
+    const partyId = document.getElementById('cd-party').value;
+    const partyObj = (isPO ? store.suppliers : store.customers).find(x => x.id === partyId);
+    const prod = store.products.find(x => x.id === document.getElementById('cd-prod').value);
+    const qty = Number(document.getElementById('cd-qty').value || 0);
+    const rate = Number(document.getElementById('cd-rate').value || 0);
+    if (!prod || qty <= 0) return showToast('Enter valid quantity.');
+
+    const prefix = docType.split(' ').map(w => w[0]).join('').toUpperCase();
+    const docNo = `${prefix}-${String(store.commercialDocs.filter(d => d.docType === docType).length + 1).padStart(4, '0')}`;
+    const gstRate = Number(prod.gstRate ?? 18);
+    const total = Number((qty * rate * (1 + gstRate / 100)).toFixed(2));
+
+    store.commercialDocs.push({
+      id: 'cd_' + Date.now(),
+      docType,
+      docNo,
+      partyId: partyObj ? partyObj.id : '',
+      partyName: partyObj ? partyObj.name : (isPO ? 'Supplier' : 'Walk-in Customer'),
+      productId: prod.id,
+      productName: prod.name,
+      qty,
+      rate,
+      gstRate,
+      total,
+      date: document.getElementById('cd-date').value || todayISO(),
+      converted: false
+    });
+    saveState();
+    closeModal();
+    renderCommercialDocs(document.getElementById('main-content'), docType);
+    showToast(`${docType} ${docNo} saved`);
+  }
+
+  function convertCommercialDoc(docId) {
+    const store = getStore();
+    const doc = store.commercialDocs.find(d => d.id === docId);
+    if (!doc) return;
+    doc.converted = true;
+    saveState();
+
+    if (doc.docType === 'Purchase Order') {
+      navigate('purchases');
+      openPurchaseModal();
+    } else {
+      const prod = store.products.find(p => p.id === doc.productId);
+      const draft = createEmptyBillDraft(1);
+      draft.customerId = doc.partyId;
+      draft.customerSearch = doc.partyName;
+      if (prod) {
+        draft.items.push({
+          productId: prod.id, name: prod.name, sku: prod.sku || '', hsn: prod.hsn || '',
+          unit: prod.unit || 'PCS', price: doc.rate, cost: prod.purchasePrice || 0,
+          qty: doc.qty, gstRate: doc.gstRate, discount: 0
+        });
+      }
+      billDrafts = [draft];
+      activeDraftIndex = 0;
+      navigate('create-bill');
+      showToast(`Loaded ${doc.docNo} into Create Bill`);
+    }
+  }
+
+  // =========================================================================
+  // 10. PAYMENT MANAGEMENT (PAYMENT-IN & PAYMENT-OUT)
+  // =========================================================================
+  function renderPaymentsModule(el, partyType) {
+    const store = getStore();
+    const isCustomer = partyType === 'Customer';
+    const list = store.payments.filter(p => p.partyType === partyType);
+    const parties = isCustomer ? store.customers : store.suppliers;
+    const totalPending = parties.reduce((s, p) => s + Number(p.balance || 0), 0);
+
+    el.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">${isCustomer ? 'Payment-In (Customer Collections)' : 'Payment-Out (Supplier Payments)'}</h1>
+          <div class="page-subtitle">Total Outstanding ${isCustomer ? 'Receivable' : 'Payable'}: <strong>${fmtCurrency(totalPending)}</strong></div>
+        </div>
+        <button class="btn btn-primary" onclick="openPaymentModal('${partyType}')">+ Record Payment</button>
+      </div>
+
+      ${list.length === 0
+        ? `<div class="empty-state"><div class="empty-title">No ${partyType.toLowerCase()} payments recorded</div><div class="empty-desc">Record partial or full settlements to automatically update balances.</div></div>`
+        : list.slice().reverse().map(p => `
+            <div class="list-item">
+              <div>
+                <div style="font-weight:800;">${escapeHtml(p.receiptNo)} • ${escapeHtml(p.partyName)}</div>
+                <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(p.date)} • Account: ${escapeHtml(p.accountName)} ${p.refBill ? '• Ref: ' + escapeHtml(p.refBill) : ''}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <strong class="${isCustomer ? 'text-green' : 'text-red'}">${fmtCurrency(p.amount)}</strong>
+                <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="deletePayment('${p.id}')">Delete</button>
+              </div>
+            </div>
+          `).join('')
+      }
+    `;
+  }
+
+  function openPaymentModal(partyType) {
+    const store = getStore();
+    const isCustomer = partyType === 'Customer';
+    const parties = isCustomer ? store.customers : store.suppliers;
+    if (!parties.length) return showToast(`Add a ${partyType.toLowerCase()} first.`);
+
+    openModal(`
+      <div class="modal-title">Record ${isCustomer ? 'Payment-In' : 'Payment-Out'}</div>
+      <div class="field">
+        <label>Select ${partyType} *</label>
+        <select class="select" id="pay-party">
+          ${parties.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (Due: ${fmtCurrency(p.balance || 0)})</option>`).join('')}
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Amount (₹) *</label><input class="input" type="number" min="0.01" step="0.01" id="pay-amt" placeholder="0.00"></div>
+        <div class="field"><label>Date</label><input class="input" type="date" id="pay-date" value="${todayISO()}"></div>
+      </div>
+      <div class="field">
+        <label>${isCustomer ? 'Deposit Into Account' : 'Pay From Account'} *</label>
+        <select class="select" id="pay-acc">
+          ${store.accounts.map(a => `<option value="${a.id}">${escapeHtml(a.name)} (${fmtCurrency(a.balance)})</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Reference / Note</label><input class="input" id="pay-note" placeholder="UPI Ref / Cheque # / Invoice #"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="savePartyPayment('${partyType}')">Save Payment</button>
+      </div>
+    `);
+  }
+
+  function savePartyPayment(partyType) {
+    const store = getStore();
+    const isCustomer = partyType === 'Customer';
+    const partyId = document.getElementById('pay-party').value;
+    const party = (isCustomer ? store.customers : store.suppliers).find(x => x.id === partyId);
+    const amount = Number(document.getElementById('pay-amt').value || 0);
+    const acc = store.accounts.find(a => a.id === document.getElementById('pay-acc').value);
+    const date = document.getElementById('pay-date').value || todayISO();
+    const note = document.getElementById('pay-note').value.trim();
+
+    if (!party || amount <= 0 || !acc) return showToast('Enter valid party, amount, and account.');
+
+    const recentDup = store.payments.find(p =>
+      p.partyId === partyId && Number(p.amount) === amount && p.date === date && (Date.now() - Number(p.ts || 0) < 10000)
+    );
+    if (recentDup) return showToast('Duplicate payment entry blocked.');
+
+    const receiptNo = `${isCustomer ? 'REC' : 'PAY'}-${String(store.payments.length + 1).padStart(5, '0')}`;
+    acc.balance = Number((Number(acc.balance || 0) + (isCustomer ? amount : -amount)).toFixed(2));
+
+    let remaining = amount;
+    if (isCustomer) {
+      store.bills.filter(b => b.customerId === partyId && Number(b.total) > Number(b.paid)).forEach(b => {
+        if (remaining <= 0) return;
+        const due = Number(b.total) - Number(b.paid);
+        const apply = Math.min(due, remaining);
+        b.paid = Number((Number(b.paid) + apply).toFixed(2));
+        remaining = Number((remaining - apply).toFixed(2));
+      });
+      recalculateCustomerBalance(store, partyId);
+    } else {
+      store.purchases.filter(p => p.supplierId === partyId && Number(p.total) > Number(p.paid)).forEach(p => {
+        if (remaining <= 0) return;
+        const due = Number(p.total) - Number(p.paid);
+        const apply = Math.min(due, remaining);
+        p.paid = Number((Number(p.paid) + apply).toFixed(2));
+        remaining = Number((remaining - apply).toFixed(2));
+      });
+      recalculateSupplierBalance(store, partyId);
+    }
+
+    store.payments.push({
+      id: 'pmt_' + Date.now(),
+      ts: Date.now(),
+      receiptNo,
+      partyType,
+      partyId,
+      partyName: party.name,
+      amount,
+      accountId: acc.id,
+      accountName: acc.name,
+      date,
+      refBill: note
+    });
+
+    store.transactions.unshift({
+      id: 'tx_' + Date.now(), date, type: isCustomer ? 'Payment-In' : 'Payment-Out',
+      accountName: acc.name, amount: isCustomer ? amount : -amount, ref: receiptNo
+    });
+
+    saveState();
+    closeModal();
+    renderPaymentsModule(document.getElementById('main-content'), partyType);
+    showToast(`${receiptNo} recorded & balance updated`);
+  }
+
+  function deletePayment(id) {
+    const store = getStore();
+    const pmt = store.payments.find(x => x.id === id);
+    if (!pmt) return;
+    if (!confirm(`Delete payment ${pmt.receiptNo}?`)) return;
+    const acc = store.accounts.find(a => a.id === pmt.accountId);
+    if (acc) {
+      acc.balance = Number((Number(acc.balance || 0) - (pmt.partyType === 'Customer' ? pmt.amount : -pmt.amount)).toFixed(2));
+    }
+    store.payments = store.payments.filter(x => x.id !== id);
+    if (pmt.partyType === 'Customer') recalculateCustomerBalance(store, pmt.partyId);
+    else recalculateSupplierBalance(store, pmt.partyId);
+    saveState();
+    renderPaymentsModule(document.getElementById('main-content'), pmt.partyType);
+    showToast('Payment deleted & balances recalculated');
+  }
+
+  // =========================================================================
+  // 11. CUSTOMERS, SUPPLIERS, EXPENSES, BANK & CASH
+  // =========================================================================
+  function renderParties(el, type) {
+    const store = getStore();
+    const isCustomer = type === 'Customer';
+    const list = isCustomer ? store.customers : store.suppliers;
+
+    el.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">${type}s</h1>
+          <div class="page-subtitle">${list.length} ${type.toLowerCase()}(s)</div>
+        </div>
+        <button class="btn btn-primary" onclick="openPartyModal('${type}')">+ Add ${type}</button>
+      </div>
+
+      ${list.length === 0
+        ? `<div class="empty-state"><div class="empty-title">No ${type.toLowerCase()}s added yet</div></div>`
+        : list.map(p => `
+            <div class="card" style="padding:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                  <div style="font-weight:800;font-size:15px;">${escapeHtml(p.name)}</div>
+                  <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(p.phone || 'No mobile')} • ${escapeHtml(p.state || store.state)} ${p.gstin ? '• GSTIN: ' + escapeHtml(p.gstin) : ''}</div>
+                  ${p.address ? `<div style="font-size:12px;color:var(--text-muted);">${escapeHtml(p.address)}</div>` : ''}
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-size:11px;color:var(--text-muted);">${isCustomer ? 'Receivable' : 'Payable'}</div>
+                  <div style="font-weight:800;color:${Number(p.balance || 0) > 0 ? 'var(--danger)' : 'var(--success)'};">${fmtCurrency(p.balance || 0)}</div>
+                </div>
+              </div>
+              <div class="item-actions" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);">
+                <button class="btn btn-outline btn-sm" onclick="openPartyHistoryModal('${type}','${p.id}')">History</button>
+                <button class="btn btn-outline btn-sm" onclick="openPartyModal('${type}','${p.id}')">Edit</button>
+                ${p.id !== 'c_1' ? `<button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="deleteParty('${type}','${p.id}')">Delete</button>` : ''}
+              </div>
+            </div>
+          `).join('')
+      }
+    `;
+  }
+
+  function openPartyModal(type, id = null) {
+    const store = getStore();
+    const list = type === 'Customer' ? store.customers : store.suppliers;
+    const p = id ? list.find(x => x.id === id) : { name: '', phone: '', gstin: '', address: '', state: store.state || 'Tamil Nadu' };
+
+    openModal(`
+      <div class="modal-title">${id ? 'Edit' : 'Add'} ${type}</div>
+      <div class="field"><label>Name *</label><input class="input" id="party-name" value="${escapeHtml(p.name)}"></div>
+      <div class="grid-2">
+        <div class="field"><label>Mobile Number</label><input class="input" id="party-phone" value="${escapeHtml(p.phone || '')}"></div>
+        <div class="field"><label>State</label><input class="input" id="party-state" value="${escapeHtml(p.state || store.state)}"></div>
+      </div>
+      <div class="field"><label>GSTIN (optional)</label><input class="input" id="party-gstin" value="${escapeHtml(p.gstin || '')}"></div>
+      <div class="field"><label>Address (optional)</label><input class="input" id="party-addr" value="${escapeHtml(p.address || '')}"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveParty('${type}','${id || ''}')">Save</button>
+      </div>
+    `);
+  }
+
+  function saveParty(type, id) {
+    const store = getStore();
+    const name = document.getElementById('party-name').value.trim();
+    if (!name) return showToast('Name is required.');
+    const list = type === 'Customer' ? store.customers : store.suppliers;
+    const obj = {
+      id: id || 'pt_' + Date.now(),
+      name,
+      phone: document.getElementById('party-phone').value.trim(),
+      state: document.getElementById('party-state').value.trim() || store.state,
+      gstin: document.getElementById('party-gstin').value.trim().toUpperCase(),
+      address: document.getElementById('party-addr').value.trim(),
+      balance: id ? (list.find(x => x.id === id)?.balance || 0) : 0
+    };
+    if (id) {
+      const idx = list.findIndex(x => x.id === id);
+      if (idx !== -1) list[idx] = obj;
+    } else {
+      list.push(obj);
+    }
+    saveState();
+    closeModal();
+    renderParties(document.getElementById('main-content'), type);
+    showToast(`${type} saved`);
+  }
+
+  function deleteParty(type, id) {
+    const store = getStore();
+    if (!confirm(`Delete this ${type.toLowerCase()}?`)) return;
+    if (type === 'Customer') store.customers = store.customers.filter(x => x.id !== id);
+    else store.suppliers = store.suppliers.filter(x => x.id !== id);
+    saveState();
+    renderParties(document.getElementById('main-content'), type);
+    showToast(`${type} deleted`);
+  }
+
+  function openPartyHistoryModal(type, id) {
+    const store = getStore();
+    const isCust = type === 'Customer';
+    const party = (isCust ? store.customers : store.suppliers).find(x => x.id === id);
+    if (!party) return;
+    const docs = isCust
+      ? store.bills.filter(b => b.customerId === id || b.customerName === party.name)
+      : store.purchases.filter(p => p.supplierId === id || p.supplier === party.name);
+    const pmts = store.payments.filter(p => p.partyId === id);
+
+    openModal(`
+      <div class="modal-title">${escapeHtml(party.name)} — Transaction History</div>
+      <div style="margin-bottom:10px;"><strong>Current Balance:</strong> <span class="text-red">${fmtCurrency(party.balance || 0)}</span></div>
+      <div class="card-title">Invoices / Purchases (${docs.length})</div>
+      ${docs.map(d => `<div style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;"><span>${escapeHtml(d.invoiceNo || d.purchaseNo)} (${d.date})</span><strong>${fmtCurrency(d.total)}</strong></div>`).join('') || '<div style="font-size:12px;color:var(--text-muted);">None</div>'}
+      <div class="card-title" style="margin-top:12px;">Payments (${pmts.length})</div>
+      ${pmts.map(p => `<div style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;"><span>${escapeHtml(p.receiptNo)} (${p.date})</span><strong class="text-green">${fmtCurrency(p.amount)}</strong></div>`).join('') || '<div style="font-size:12px;color:var(--text-muted);">None</div>'}
+      <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal()">Close</button></div>
+    `);
+  }
+
+  function renderExpenses(el) {
+    const store = getStore();
+    const totalExp = store.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+
+    el.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Expenses</h1>
+          <div class="page-subtitle">${store.expenses.length} entry(s) • Total Spend: <strong>${fmtCurrency(totalExp)}</strong></div>
+        </div>
+        <div class="item-actions">
+          <button class="btn btn-outline" onclick="openAddExpenseCatModal()">+ Category</button>
+          <button class="btn btn-primary" onclick="openExpenseModal()">+ Add Expense</button>
+        </div>
+      </div>
+
+      ${store.expenses.length === 0
+        ? `<div class="empty-state"><div class="empty-title">No expenses recorded</div></div>`
+        : store.expenses.slice().reverse().map(e => `
+            <div class="list-item">
+              <div>
+                <div style="font-weight:700;">${escapeHtml(e.title)}</div>
+                <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(e.category)} • ${escapeHtml(e.date)} • ${escapeHtml(e.paymentMethod || 'Cash')}</div>
+              </div>
+              <div class="item-actions">
+                <strong style="color:var(--danger);">${fmtCurrency(e.amount)}</strong>
+                <button class="btn btn-outline btn-sm" onclick="openExpenseModal('${e.id}')">Edit</button>
+                <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="deleteExpense('${e.id}')">Delete</button>
+              </div>
+            </div>
+          `).join('')
+      }
+    `;
+  }
+
+  function openAddExpenseCatModal() {
+    openModal(`
+      <div class="modal-title">New Expense Category</div>
+      <div class="field"><label>Category Name</label><input class="input" id="exp-cat-name" placeholder="e.g. Fuel / Courier"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="const n=document.getElementById('exp-cat-name').value.trim();if(n){getStore().expenseCategories.push(n);saveState();closeModal();showToast('Category added');}">Save</button>
+      </div>
+    `);
+  }
+
+  function openExpenseModal(expId = null) {
+    const store = getStore();
+    const existing = expId ? store.expenses.find(x => x.id === expId) : null;
+    const e = existing || { title: '', category: store.expenseCategories[0] || 'General', amount: '', date: todayISO(), accountId: store.accounts[0]?.id || '', paymentMethod: 'Cash' };
+
+    openModal(`
+      <div class="modal-title">${existing ? 'Edit Expense' : 'Record Expense'}</div>
+      <div class="field"><label>Expense Description *</label><input class="input" id="exp-title" placeholder="e.g. Shop Electricity Bill" value="${escapeHtml(e.title)}"></div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Category</label>
+          <select class="select" id="exp-cat">${store.expenseCategories.map(c => `<option value="${escapeHtml(c)}" ${e.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>
+        </div>
+        <div class="field"><label>Amount (₹) *</label><input class="input" type="number" min="0.01" step="0.01" id="exp-amt" value="${e.amount}"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Date</label><input class="input" type="date" id="exp-date" value="${e.date}"></div>
+        <div class="field">
+          <label>Paid From Account</label>
+          <select class="select" id="exp-acc">${store.accounts.map(a => `<option value="${a.id}" ${e.accountId === a.id ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveExpense('${expId || ''}')">Save Expense</button>
+      </div>
+    `);
+  }
+
+  function saveExpense(expId = '') {
+    const store = getStore();
+    const title = document.getElementById('exp-title').value.trim();
+    const amount = Number(document.getElementById('exp-amt').value || 0);
+    if (!title || amount <= 0) return showToast('Enter valid description and amount.');
+
+    const existing = expId ? store.expenses.find(x => x.id === expId) : null;
+    if (existing && existing.accountId) {
+      const oldAcc = store.accounts.find(a => a.id === existing.accountId);
+      if (oldAcc) oldAcc.balance = Number((Number(oldAcc.balance || 0) + Number(existing.amount || 0)).toFixed(2));
+    }
+
+    const accId = document.getElementById('exp-acc').value;
+    const acc = store.accounts.find(a => a.id === accId);
+    if (acc) acc.balance = Number((Number(acc.balance || 0) - amount).toFixed(2));
+
+    const rec = {
+      id: existing ? existing.id : 'exp_' + Date.now(),
+      title,
+      category: document.getElementById('exp-cat').value,
+      amount,
+      date: document.getElementById('exp-date').value || todayISO(),
+      accountId: accId,
+      paymentMethod: acc ? acc.name : 'Cash'
+    };
+
+    if (existing) store.expenses[store.expenses.findIndex(x => x.id === existing.id)] = rec;
+    else store.expenses.push(rec);
+
+    saveState();
+    closeModal();
+    renderExpenses(document.getElementById('main-content'));
+    showToast('Expense saved');
+  }
+
+  function deleteExpense(id) {
+    const store = getStore();
+    const e = store.expenses.find(x => x.id === id);
+    if (!e || !confirm(`Delete expense "${e.title}"?`)) return;
+    if (e.accountId) {
+      const acc = store.accounts.find(a => a.id === e.accountId);
+      if (acc) acc.balance = Number((Number(acc.balance || 0) + Number(e.amount || 0)).toFixed(2));
+    }
+    store.expenses = store.expenses.filter(x => x.id !== id);
+    saveState();
+    renderExpenses(document.getElementById('main-content'));
+    showToast('Expense deleted');
+  }
+
+  function renderBankCash(el) {
+    const store = getStore();
+    const totalBal = store.accounts.reduce((s, a) => s + Number(a.balance || 0), 0);
+    el.innerHTML = `
+      <div class="page-header">
+        <div><h1 class="page-title">Bank & Cash</h1><div class="page-subtitle">Total Liquidity: <strong>${fmtCurrency(totalBal)}</strong></div></div>
+        <div class="item-actions">
+          <button class="btn btn-outline" onclick="openTransferModal()">⇄ Transfer</button>
+          <button class="btn btn-primary" onclick="openAddAccountModal()">+ Add Account</button>
+        </div>
+      </div>
+      ${store.accounts.map(a => `
+        <div class="list-item">
+          <div><div style="font-weight:700;">${escapeHtml(a.name)}</div><div style="font-size:12px;color:var(--text-muted);">${escapeHtml(a.type)}</div></div>
+          <strong style="font-size:16px;">${fmtCurrency(a.balance)}</strong>
+        </div>
+      `).join('')}
+      <div class="card" style="margin-top:14px;">
+        <div class="card-title">Recent Account Transactions</div>
+        ${store.transactions.length === 0
+          ? `<div style="font-size:13px;color:var(--text-muted);">No transactions yet.</div>`
+          : store.transactions.slice(0, 20).map(t => `
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+                <div><strong>${escapeHtml(t.type)}</strong> (${escapeHtml(t.accountName)})<br><small class="text-muted">${t.date} ${t.ref ? '• ' + escapeHtml(t.ref) : ''}</small></div>
+                <strong class="${Number(t.amount) >= 0 ? 'text-green' : 'text-red'}">${fmtCurrency(t.amount)}</strong>
+              </div>
+            `).join('')
+        }
+      </div>
+    `;
+  }
+
+  function openAddAccountModal() {
+    openModal(`
+      <div class="modal-title">Add Bank / Cash / UPI Account</div>
+      <div class="field"><label>Account Name *</label><input class="input" id="acc-name" placeholder="e.g. ICICI Current / GPay Business"></div>
+      <div class="grid-2">
+        <div class="field"><label>Type</label><select class="select" id="acc-type"><option value="Bank">Bank / UPI</option><option value="Cash">Cash</option></select></div>
+        <div class="field"><label>Opening Balance (₹)</label><input class="input" type="number" id="acc-bal" value="0"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="const n=document.getElementById('acc-name').value.trim();if(n){getStore().accounts.push({id:'acc_'+Date.now(),name:n,type:document.getElementById('acc-type').value,balance:Number(document.getElementById('acc-bal').value||0)});saveState();closeModal();renderBankCash(document.getElementById('main-content'));showToast('Account added');}">Save</button>
+      </div>
+    `);
+  }
+
+  function openTransferModal() {
+    const store = getStore();
+    openModal(`
+      <div class="modal-title">Transfer Funds Between Accounts</div>
+      <div class="field"><label>From Account</label><select class="select" id="tr-from">${store.accounts.map(a => `<option value="${a.id}">${escapeHtml(a.name)} (${fmtCurrency(a.balance)})</option>`).join('')}</select></div>
+      <div class="field"><label>To Account</label><select class="select" id="tr-to">${store.accounts.map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('')}</select></div>
+      <div class="field"><label>Amount (₹)</label><input class="input" type="number" min="0.01" step="0.01" id="tr-amt" value="0"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="executeTransfer()">Confirm Transfer</button>
+      </div>
+    `);
+  }
+
+  function executeTransfer() {
+    const store = getStore();
+    const fromId = document.getElementById('tr-from').value;
+    const toId = document.getElementById('tr-to').value;
+    const amt = Number(document.getElementById('tr-amt').value || 0);
+    if (fromId === toId || amt <= 0) return showToast('Select two different accounts and a valid amount.');
+    const fromAcc = store.accounts.find(a => a.id === fromId);
+    const toAcc = store.accounts.find(a => a.id === toId);
+    fromAcc.balance = Number((Number(fromAcc.balance) - amt).toFixed(2));
+    toAcc.balance = Number((Number(toAcc.balance) + amt).toFixed(2));
+    store.transactions.unshift({
+      id: 'tx_' + Date.now(), date: todayISO(), type: 'Fund Transfer',
+      accountName: `${fromAcc.name} → ${toAcc.name}`, amount: amt, ref: ''
+    });
+    saveState();
+    closeModal();
+    renderBankCash(document.getElementById('main-content'));
+    showToast('Transfer completed');
+  }
+
+  // =========================================================================
+  // 12. ALL DOCUMENTS SUMMARY & COMPREHENSIVE REPORTING SUITE
+  // =========================================================================
+  let invoiceFilter = 'All';
+
+  function renderInvoices(el) {
+    const store = getStore();
+    const salesTotal = store.bills.reduce((s, b) => s + Number(b.total || 0), 0);
+    const purTotal = store.purchases.reduce((s, p) => s + Number(p.total || 0), 0);
+    const srTotal = store.saleReturns.reduce((s, r) => s + Number(r.total || 0), 0);
+    const prTotal = store.purchaseReturns.reduce((s, r) => s + Number(r.total || 0), 0);
+
+    const allDocs = [
+      ...store.bills.map(b => ({ kind: 'Sales', no: b.invoiceNo, party: b.customerName, date: b.date, total: b.total })),
+      ...store.purchases.map(p => ({ kind: 'Purchases', no: p.purchaseNo || 'PUR', party: p.supplier, date: p.date, total: p.total })),
+      ...store.saleReturns.map(r => ({ kind: 'Sale Return', no: r.returnNo, party: r.customerName, date: r.date, total: r.total })),
+      ...store.purchaseReturns.map(r => ({ kind: 'Purchase Return', no: r.returnNo, party: r.supplier, date: r.date, total: r.total }))
+    ].filter(d => invoiceFilter === 'All' || d.kind === invoiceFilter);
+
+    el.innerHTML = `
+      <div class="page-header"><h1 class="page-title">All Documents Summary</h1></div>
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Sales (${store.bills.length})</div><div class="kpi-val text-blue">${fmtCurrency(salesTotal)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Purchases (${store.purchases.length})</div><div class="kpi-val">${fmtCurrency(purTotal)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Sale Returns (${store.saleReturns.length})</div><div class="kpi-val text-red">${fmtCurrency(srTotal)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Purchase Returns (${store.purchaseReturns.length})</div><div class="kpi-val">${fmtCurrency(prTotal)}</div></div>
+      </div>
+      <div class="pill-row">
+        ${['All', 'Sales', 'Purchases', 'Sale Return', 'Purchase Return'].map(f => `
+          <button class="pill ${invoiceFilter === f ? 'active' : ''}" onclick="invoiceFilter='${f}';renderInvoices(document.getElementById('main-content'))">${f}</button>
+        `).join('')}
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Type</th><th>Document #</th><th>Party</th><th>Date</th><th>Amount</th></tr></thead>
+          <tbody>
+            ${allDocs.length === 0
+              ? `<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text-muted);">No documents in this category.</td></tr>`
+              : allDocs.slice().reverse().map(d => `
+                  <tr>
+                    <td><span class="badge badge-info">${d.kind}</span></td>
+                    <td><strong>${escapeHtml(d.no)}</strong></td>
+                    <td>${escapeHtml(d.party)}</td>
+                    <td>${escapeHtml(d.date)}</td>
+                    <td><strong>${fmtCurrency(d.total)}</strong></td>
+                  </tr>
+                `).join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  let reportFromDate = '';
+  let reportToDate = '';
+
+  function renderReports(el) {
+    renderSpecificReport(el, 'reports');
+  }
+
+  function renderSpecificReport(el, route) {
+    const store = getStore();
+    if (!reportToDate) reportToDate = todayISO();
+    if (!reportFromDate) {
+      const d = new Date();
+      d.setDate(1);
+      reportFromDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+    }
+
+    const inRange = (dt) => (!reportFromDate || dt >= reportFromDate) && (!reportToDate || dt <= reportToDate);
+
+    const bills = store.bills.filter(b => inRange(b.date));
+    const returns = store.saleReturns.filter(r => inRange(r.date));
+    const purchases = store.purchases.filter(p => inRange(p.date));
+    const expenses = store.expenses.filter(e => inRange(e.date));
+
+    const grossSales = bills.reduce((s, b) => s + Number(b.total || 0), 0);
+    const totalReturns = returns.reduce((s, r) => s + Number(r.total || 0), 0);
+    const netSales = grossSales - totalReturns;
+    const cogs = bills.reduce((s, b) => s + (b.items || []).reduce((is, i) => is + Number(i.cost || 0) * Number(i.qty || 0), 0), 0);
+    const totalExp = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const netProfit = netSales - cogs - totalExp;
+
+    const outputGst = bills.reduce((s, b) => s + Number(b.gstAmount || 0), 0) - returns.reduce((s, r) => s + Number(r.gstAmount || 0), 0);
+    const inputGst = purchases.reduce((s, p) => s + Number(p.gstAmount || 0), 0);
+
+    const prodMap = {};
+    bills.forEach(b => (b.items || []).forEach(i => {
+      if (!prodMap[i.name]) prodMap[i.name] = { qty: 0, revenue: 0, profit: 0 };
+      const rev = Number(i.price) * Number(i.qty) * (1 - Number(i.discount || 0) / 100);
+      prodMap[i.name].qty += Number(i.qty);
+      prodMap[i.name].revenue += rev;
+      prodMap[i.name].profit += (rev - Number(i.cost || 0) * Number(i.qty));
+    }));
+
+    const custMap = {};
+    bills.forEach(b => {
+      const k = b.customerName || 'Walk-in Customer';
+      if (!custMap[k]) custMap[k] = { count: 0, total: 0, paid: 0 };
+      custMap[k].count += 1;
+      custMap[k].total += Number(b.total || 0);
+      custMap[k].paid += Number(b.paid || 0);
+    });
+
+    el.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Business Analytics & Reports</h1>
+          <div class="page-subtitle">Filtered by actual transaction records</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="grid-3">
+          <div class="field" style="margin:0;">
+            <label>Report View</label>
+            <select class="select" onchange="navigate(this.value)">
+              <option value="reports" ${route === 'reports' ? 'selected' : ''}>Executive Summary & P&L</option>
+              <option value="report-sales" ${route === 'report-sales' ? 'selected' : ''}>Sales Register</option>
+              <option value="report-product-sales" ${route === 'report-product-sales' ? 'selected' : ''}>Product-wise Sales</option>
+              <option value="report-customer-sales" ${route === 'report-customer-sales' ? 'selected' : ''}>Customer-wise Sales</option>
+              <option value="report-returns" ${route === 'report-returns' ? 'selected' : ''}>Sales Return Report</option>
+              <option value="report-purchase" ${route === 'report-purchase' ? 'selected' : ''}>Purchase Report</option>
+              <option value="report-expenses" ${route === 'report-expenses' ? 'selected' : ''}>Expense Report</option>
+              <option value="report-gst" ${route === 'report-gst' ? 'selected' : ''}>GST Summary (CGST/SGST/IGST)</option>
+              <option value="report-stock" ${route === 'report-stock' ? 'selected' : ''}>Inventory Valuation</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label>From Date</label>
+            <input class="input" type="date" value="${reportFromDate}" onchange="reportFromDate=this.value;renderSpecificReport(document.getElementById('main-content'),'${route}')">
+          </div>
+          <div class="field" style="margin:0;">
+            <label>To Date</label>
+            <input class="input" type="date" value="${reportToDate}" onchange="reportToDate=this.value;renderSpecificReport(document.getElementById('main-content'),'${route}')">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Profit & Loss (${reportFromDate} to ${reportToDate})</div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span>Gross Sales (${bills.length} bills)</span><strong>${fmtCurrency(grossSales)}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span>Less: Sales Returns (${returns.length})</span><strong class="text-red">-${fmtCurrency(totalReturns)}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><strong>Net Sales Revenue</strong><strong>${fmtCurrency(netSales)}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span>Less: Cost of Goods Sold (COGS)</span><strong>-${fmtCurrency(cogs)}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span>Less: Operating Expenses (${expenses.length})</span><strong class="text-red">-${fmtCurrency(totalExp)}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0 0;font-size:17px;">
+          <strong>Net Profit / Loss</strong>
+          <strong class="${netProfit >= 0 ? 'text-green' : 'text-red'}">${fmtCurrency(netProfit)}</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">GST Tax Report</div>
+        <div class="grid-3">
+          <div class="kpi-card"><div class="kpi-label">Output GST (Sales - Returns)</div><div class="kpi-val text-blue">${fmtCurrency(outputGst)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Input GST (Purchases)</div><div class="kpi-val text-green">${fmtCurrency(inputGst)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Net GST Payable</div><div class="kpi-val">${fmtCurrency(Math.max(0, outputGst - inputGst))}</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Product-wise Sales Breakdown</div>
+        <div class="table-wrap" style="margin-bottom:0;">
+          <table class="data-table">
+            <thead><tr><th>Product</th><th>Qty Sold</th><th>Net Revenue</th><th>Est. Profit</th></tr></thead>
+            <tbody>
+              ${Object.keys(prodMap).length === 0
+                ? `<tr><td colspan="4" style="text-align:center;padding:16px;color:var(--text-muted);">No product sales in selected period.</td></tr>`
+                : Object.entries(prodMap).map(([name, v]) => `
+                    <tr><td><strong>${escapeHtml(name)}</strong></td><td>${v.qty}</td><td>${fmtCurrency(v.revenue)}</td><td class="text-green"><strong>${fmtCurrency(v.profit)}</strong></td></tr>
+                  `).join('')
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Customer-wise Sales Breakdown</div>
+        <div class="table-wrap" style="margin-bottom:0;">
+          <table class="data-table">
+            <thead><tr><th>Customer</th><th>Invoices</th><th>Billed Total</th><th>Paid</th><th>Due</th></tr></thead>
+            <tbody>
+              ${Object.keys(custMap).length === 0
+                ? `<tr><td colspan="5" style="text-align:center;padding:16px;color:var(--text-muted);">No customer sales in selected period.</td></tr>`
+                : Object.entries(custMap).map(([name, v]) => `
+                    <tr><td><strong>${escapeHtml(name)}</strong></td><td>${v.count}</td><td>${fmtCurrency(v.total)}</td><td>${fmtCurrency(v.paid)}</td><td class="text-red">${fmtCurrency(Math.max(0, v.total - v.paid))}</td></tr>
+                  `).join('')
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 13. SETTINGS, GOOGLE SIGN-IN SYNC, BACKUP & MULTI-STORE
+  // =========================================================================
+  const INVOICE_TEMPLATES = [
+    { name: 'Classic', desc: 'Formal business layout', accent: '#1f2937' },
+    { name: 'Modern Blue', desc: 'Clean corporate blue', accent: '#1d4ed8' },
+    { name: 'Elegant Emerald', desc: 'Boutique & retail green', accent: '#047857' },
+    { name: 'Warm Amber', desc: 'Hospitality & food amber', accent: '#b45309' }
+  ];
+
+  function renderSettings(el) {
+    const store = getStore();
+    const signedIn = !!currentGoogleUser;
+    const configured = isFirebaseConfigured();
+
+    el.innerHTML = `
+      <div class="page-header"><h1 class="page-title">Settings, Google Sign-In & Backup</h1></div>
+
+      <!-- Google Sign-In & Multi-Device Cloud Sync -->
+      <div class="card" style="border-color:#bfdbfe;background:#f8fbff;">
+        <div class="card-title">Google Sign-In & Multi-Device Sync</div>
+        ${!configured
+          ? `<p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+               To enable Google Sign-In across mobile and desktop devices, replace <code>FIREBASE_CONFIG</code> near the top of the HTML script with your Firebase Web App credentials and enable Google Auth + Firestore.
+             </p>`
+          : signedIn
+            ? `<div style="font-size:13px;margin-bottom:10px;">
+                 Signed in as <strong>${escapeHtml(currentGoogleUser.displayName || currentGoogleUser.email)}</strong> (${escapeHtml(currentGoogleUser.email || '')})
+               </div>`
+            : `<p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+                 Sign in with your Google account to sync your products, customers, invoices, returns, and expenses across devices.
+               </p>`
+        }
+        <div class="action-row" style="margin-bottom:0;">
+          ${signedIn
+            ? `<button class="btn btn-primary" onclick="manualCloudSync()">↻ Sync Now</button>
+               <button class="btn btn-outline" onclick="signOutGoogle()">Sign Out</button>`
+            : `<button class="btn btn-primary" onclick="signInWithGoogle()">G Sign in with Google</button>`
+          }
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Business & GST Profile</div>
+        <div class="grid-2">
+          <div class="field"><label>Shop Name</label><input class="input" id="set-shop-name" value="${escapeHtml(store.name)}"></div>
+          <div class="field"><label>Home State (for CGST/SGST vs IGST)</label><input class="input" id="set-shop-state" value="${escapeHtml(store.state || 'Tamil Nadu')}"></div>
+        </div>
+        <div class="field"><label>Address</label><input class="input" id="set-shop-addr" value="${escapeHtml(store.address || '')}"></div>
+        <div class="grid-3">
+          <div class="field"><label>Phone</label><input class="input" id="set-shop-phone" value="${escapeHtml(store.phone || '')}"></div>
+          <div class="field"><label>Email</label><input class="input" id="set-shop-email" value="${escapeHtml(store.email || '')}"></div>
+          <div class="field"><label>GSTIN</label><input class="input" id="set-shop-gstin" value="${escapeHtml(store.gstin || '')}"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Invoice Prefix</label><input class="input" id="set-inv-prefix" value="${escapeHtml(store.invoicePrefix)}"></div>
+          <div class="field"><label>Next Invoice Number</label><input class="input" type="number" min="1" id="set-inv-next" value="${store.invoiceNextNum}"></div>
+        </div>
+        <button class="btn btn-primary" onclick="saveShopProfile()">Save Business Settings</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Invoice Template</div>
+        <div class="grid-2">
+          ${INVOICE_TEMPLATES.map(t => `
+            <div class="template-card ${store.invoiceDesign === t.name ? 'selected' : ''}" onclick="getStore().invoiceDesign='${t.name}';saveState();renderSettings(document.getElementById('main-content'));showToast('Template set to ${t.name}')">
+              <div class="template-preview"><div style="height:10px;width:50%;background:${t.accent};border-radius:3px;"></div><div style="height:6px;width:85%;background:#cbd5e1;"></div></div>
+              <div style="font-weight:700;font-size:13px;">${t.name} ${store.invoiceDesign === t.name ? '✓' : ''}</div>
+              <div style="font-size:11px;color:var(--text-muted);">${t.desc}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Data Backup, Restore & CSV Export</div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Export a complete JSON backup of your store data or restore from a previous backup file.</p>
+        <div class="action-row">
+          <button class="btn btn-primary" onclick="exportJsonBackup()">⬇ Export JSON Backup</button>
+          <button class="btn btn-outline" onclick="document.getElementById('restore-file-input').click()">⬆ Restore JSON Backup</button>
+          <input type="file" id="restore-file-input" accept=".json" style="display:none" onchange="restoreJsonBackup(event)">
+        </div>
+        <div class="action-row" style="margin-bottom:0;">
+          <button class="btn btn-outline btn-sm" onclick="exportCSV('products')">CSV: Products</button>
+          <button class="btn btn-outline btn-sm" onclick="exportCSV('customers')">CSV: Customers</button>
+          <button class="btn btn-outline btn-sm" onclick="exportCSV('bills')">CSV: Invoices</button>
+          <button class="btn btn-outline btn-sm" onclick="exportCSV('expenses')">CSV: Expenses</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function saveShopProfile() {
+    const store = getStore();
+    store.name = document.getElementById('set-shop-name').value.trim() || store.name;
+    store.state = document.getElementById('set-shop-state').value.trim() || 'Tamil Nadu';
+    store.address = document.getElementById('set-shop-addr').value.trim();
+    store.phone = document.getElementById('set-shop-phone').value.trim();
+    store.email = document.getElementById('set-shop-email').value.trim();
+    store.gstin = document.getElementById('set-shop-gstin').value.trim().toUpperCase();
+    store.invoicePrefix = document.getElementById('set-inv-prefix').value.trim() || 'INV-';
+    store.invoiceNextNum = Math.max(1, Number(document.getElementById('set-inv-next').value || 1));
+    saveState();
+    getStore();
+    showToast('Settings saved');
+  }
+
+  function renderAccount(el) {
+    const tiles = [
+      { label: 'Sales Invoices', route: 'sales' },
+      { label: 'Sale Returns', route: 'sale-return' },
+      { label: 'Quotations', route: 'quotations' },
+      { label: 'Proforma Invoice', route: 'proforma-invoice' },
+      { label: 'Sale Orders', route: 'sale-order' },
+      { label: 'Delivery Challan', route: 'delivery-challan' },
+      { label: 'Payment-In', route: 'payment-in' },
+      { label: 'Purchases', route: 'purchases' },
+      { label: 'Purchase Return', route: 'purchase-return' },
+      { label: 'Purchase Orders', route: 'purchase-order' },
+      { label: 'Payment-Out', route: 'payment-out' },
+      { label: 'Customers', route: 'customers' },
+      { label: 'Suppliers', route: 'suppliers' },
+      { label: 'Expenses', route: 'expenses' },
+      { label: 'Bank & Cash', route: 'bank-cash' },
+      { label: 'Categories', route: 'categories' },
+      { label: 'Barcodes', route: 'barcodes' },
+      { label: 'Business Reports', route: 'reports' },
+      { label: 'Settings & Sync', route: 'settings' }
+    ];
+    el.innerHTML = `
+      <div class="page-header"><h1 class="page-title">All Business Modules</h1></div>
+      <div class="card">
+        <div class="manage-grid">
+          ${tiles.map(t => `<button class="manage-tile" onclick="navigate('${t.route}')"><span>${t.label}</span></button>`).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCategories(el) {
+    const store = getStore();
+    el.innerHTML = `
+      <div class="page-header">
+        <h1 class="page-title">Categories</h1>
+        <button class="btn btn-primary btn-sm" onclick="const n=prompt('Category name:');if(n&&n.trim()){getStore().categories.push(n.trim());saveState();renderCategories(document.getElementById('main-content'));}">+ Add Category</button>
+      </div>
+      ${store.categories.map(c => `<div class="list-item"><strong>${escapeHtml(c)}</strong><span>${store.products.filter(p => p.category === c).length} product(s)</span></div>`).join('')}
+    `;
+  }
+
+  function renderBarcodes(el) {
+    const store = getStore();
+    el.innerHTML = `
+      <div class="page-header"><h1 class="page-title">Barcode Labels</h1><button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print Sheet</button></div>
+      <div class="kpi-grid">
+        ${store.products.map(p => `
+          <div class="card" style="text-align:center;">
+            <div style="font-weight:800;font-size:14px;">${escapeHtml(p.name)}</div>
+            <div style="font-family:monospace;font-size:15px;letter-spacing:2px;margin:8px 0;padding:6px;background:var(--surface-alt);border:1px dashed var(--border);">${escapeHtml(p.barcode || p.sku || p.id)}</div>
+            <div style="font-weight:700;color:var(--primary);">${fmtCurrency(p.sellingPrice)} <small>(incl. ${p.gstRate ?? 18}% GST)</small></div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function switchStore(storeId) {
+    appState.activeStoreId = storeId;
+    editingBillId = null;
+    billDrafts = [createEmptyBillDraft(1)];
+    activeDraftIndex = 0;
+    saveState();
+    renderRoute(currentRoute);
+    showToast('Switched store to ' + getStore().name);
+  }
+
+  function openStoreSwitcher() {
+    toggleDrawer(false);
+    openModal(`
+      <div class="modal-title">Switch or Create Store</div>
+      ${appState.stores.map(s => `
+        <div class="list-item" style="cursor:pointer;" onclick="switchStore('${s.id}');closeModal()">
+          <strong>${escapeHtml(s.name)}</strong>
+          ${s.id === appState.activeStoreId ? '<span class="badge badge-success">Active</span>' : ''}
+        </div>
+      `).join('')}
+      <button class="btn btn-primary btn-block" onclick="const n=prompt('New store name:');if(n&&n.trim()){const ns=DEFAULT_STORE();ns.name=n.trim();appState.stores.push(ns);appState.activeStoreId=ns.id;saveState();closeModal();navigate('dashboard');showToast('Created '+ns.name);}">+ Create New Store</button>
+    `);
+  }
+
+  function exportCSV(type) {
+    const store = getStore();
+    let rows = [];
+    if (type === 'products') {
+      rows = [['Name', 'SKU', 'HSN', 'PurchasePrice', 'SellingPrice', 'FixedGSTRate', 'Stock'], ...store.products.map(p => [p.name, p.sku, p.hsn, p.purchasePrice, p.sellingPrice, p.gstRate ?? 18, p.stock])];
+    } else if (type === 'bills') {
+      rows = [['InvoiceNo', 'Date', 'Customer', 'SupplyType', 'Taxable', 'GST', 'Total', 'Paid'], ...store.bills.map(b => [b.invoiceNo, b.date, b.customerName, b.supplyType, b.taxableAmount, b.gstAmount, b.total, b.paid])];
+    } else if (type === 'expenses') {
+      rows = [['Date', 'Title', 'Category', 'Amount'], ...store.expenses.map(e => [e.date, e.title, e.category, e.amount])];
+    } else {
+      rows = [['Name', 'Phone', 'State', 'GSTIN', 'Balance'], ...store.customers.map(c => [c.name, c.phone, c.state, c.gstin, c.balance || 0])];
+    }
+    const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    downloadFile(csv, `${store.name.replace(/\s+/g, '_')}_${type}.csv`, 'text/csv');
+    showToast(`Exported ${type}.csv`);
+  }
+
+  function exportJsonBackup() {
+    const store = getStore();
+    downloadFile(JSON.stringify(store, null, 2), `${store.name.replace(/\s+/g, '_')}_backup_${todayISO()}.json`, 'application/json');
+    showToast('Full JSON backup downloaded');
+  }
+
+  function restoreJsonBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (!parsed.name || !Array.isArray(parsed.products)) throw new Error('Invalid backup');
+        const migrated = migrateStore(parsed);
+        migrated.id = appState.activeStoreId;
+        const idx = appState.stores.findIndex(s => s.id === appState.activeStoreId);
+        if (idx !== -1) appState.stores[idx] = migrated;
+        saveState();
+        renderRoute(currentRoute);
+        showToast('Store data restored successfully!');
+      } catch (err) {
+        showToast('Invalid or corrupted backup JSON file');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  function downloadFile(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function openModal(html) {
+    document.getElementById('modal-content').innerHTML = html;
+    document.getElementById('modal-backdrop').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.remove('open');
+  }
+
+  function openQuickSearch() {
+    openModal(`
+      <div class="modal-title">Quick Navigation</div>
+      <div class="grid-2">
+        <button class="btn btn-primary" onclick="closeModal();navigate('create-bill')">+ Create Bill</button>
+        <button class="btn btn-outline" onclick="closeModal();navigate('sales')">Sales Invoices</button>
+        <button class="btn btn-outline" onclick="closeModal();navigate('sale-return')">Sale Returns</button>
+        <button class="btn btn-outline" onclick="closeModal();navigate('purchases')">Purchases</button>
+        <button class="btn btn-outline" onclick="closeModal();navigate('inventory')">Inventory</button>
+        <button class="btn btn-outline" onclick="closeModal();navigate('reports')">Reports</button>
+      </div>
+    `);
+  }
+
+  function getIconSvg(name) {
+    const icons = {
+      grid: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+      receipt: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/></svg>',
+      truck: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>',
+      file: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
+      box: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>',
+      users: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>',
+      wallet: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
+      bank: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11"/></svg>',
+      chart: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>',
+      settings: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+    };
+    return icons[name] || '';
+  }
+
+  // Boot Application & Firebase Sync
+  navigate('dashboard');
+  initFirebaseSync();
+</script>
+</body>
+</html>
